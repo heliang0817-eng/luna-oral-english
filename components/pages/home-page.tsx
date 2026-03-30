@@ -5,12 +5,12 @@ import { TabletLayout } from "@/components/tablet-layout"
 import { WhimsicalBackground } from "@/components/whimsical-background"
 
 interface HomePageProps {
-  onViewCourseMap?: () => void
   onViewProfile?: () => void
+  onViewLevel?: () => void
   onAddAdvisor?: () => void
   onPreStudy?: () => void
   onCourseClick?: () => void
-  isPurchasedUser?: boolean
+  scrollToUnit?: number | null
   showWelcome?: boolean
   onWelcomeDone?: () => void
   showGuide?: boolean
@@ -32,22 +32,68 @@ interface WeekCard {
   status?: CourseStatus
 }
 
-const weekCards: WeekCard[] = [
-  { id: 0, type: "prep", title: "学前准备", subtitle: "完成设备检测和学习环境设置" },
-  { id: 1, type: "advisor", title: "添加学习顾问", subtitle: "专属顾问为你答疑解惑" },
-  { id: 4, type: "course", title: "A Fun Day", subtitle: "Unit 1 · Lesson 4", level: "L2", status: "completed" as CourseStatus },
-  { id: 2, type: "course", title: "Let's Go to the Beach!", subtitle: "Unit 1 · Lesson 1", level: "L2", status: "learning" as CourseStatus },
-  { id: 3, type: "course", title: "I Like Fishing!", subtitle: "Unit 1 · Lesson 2", level: "L2", status: "unlocked" as CourseStatus },
-]
+interface CardGroup {
+  label: string
+  cards: WeekCard[]
+}
 
-const trialCourses = [
-  { id: 1, title: "Hello, World!", level: "体验课", status: "unlocked" as CourseStatus, desc: "认识新朋友" },
-  { id: 2, title: "Colors Around Us", level: "体验课", status: "locked" as CourseStatus, desc: "探索色彩世界" },
+/*
+ * 首页课程展示逻辑（前端 demo 数据，实际由后端返回）：
+ *
+ * 1. 课程解锁规则：
+ *    - 已购用户购买后，下一周才解锁第一批课程（每周解锁 2 节）
+ *    - 首次进入首页：展示「家长准备课 + 添加学习顾问」+ 当前 Unit 全部课程（均为锁定状态）
+ *    - 不支持提前上课，但支持用户在「设置学习计划」中调整每周解锁时间
+ *    - **顺序学习**：当前课程未学习完成前，下一节课程保持锁定，不可提前学习
+ *
+ * 2. 首页 Unit 切换规则：
+ *    - 每个 Unit 4 节课，每周解锁 2 节 → 一个 Unit 需要 2 周完成
+ *    - 当前 Unit 全部课程学完后，首页自动切换展示下一个 Unit
+ *    - 首页始终只展示「家长准备课」组 + 当前正在进行的 Unit
+ *
+ * 3. 卡片状态说明：
+ *    - locked：未解锁，显示锁 icon，不可点击
+ *    - unlocked：已解锁但未开始（前一节已完成），显示描边播放键
+ *    - learning：当前正在学习，卡片放大+紫色描边+实心播放键
+ *    - completed：已学习完成，显示对勾 + "已学习"
+ */
+const cardGroups: CardGroup[] = [
+  {
+    label: "L2 · 家长准备课",
+    cards: [
+      { id: 0, type: "prep", title: "家长准备课", subtitle: "完成设备检测和学习环境设置" },
+      { id: 1, type: "advisor", title: "添加学习顾问", subtitle: "专属顾问为你答疑解惑" },
+    ],
+  },
+  {
+    label: "Unit 1 · Hello World",
+    cards: [
+      { id: 10, type: "course", title: "A Fun Day", subtitle: "Lesson 1", level: "L2", status: "completed" as CourseStatus },
+      { id: 11, type: "course", title: "Let's Go to the Beach!", subtitle: "Lesson 2", level: "L2", status: "completed" as CourseStatus },
+      { id: 12, type: "course", title: "I Like Fishing!", subtitle: "Lesson 3", level: "L2", status: "learning" as CourseStatus },
+      { id: 13, type: "course", title: "Colors Around Us", subtitle: "Lesson 4", level: "L2", status: "unlocked" as CourseStatus },
+    ],
+  },
+  {
+    label: "Unit 2 · My Family",
+    cards: [
+      { id: 20, type: "course", title: "Meet My Family", subtitle: "Lesson 1", level: "L2", status: "locked" as CourseStatus },
+      { id: 21, type: "course", title: "My Best Friend", subtitle: "Lesson 2", level: "L2", status: "locked" as CourseStatus },
+      { id: 22, type: "course", title: "A Happy Home", subtitle: "Lesson 3", level: "L2", status: "locked" as CourseStatus },
+      { id: 23, type: "course", title: "Family Fun Time", subtitle: "Lesson 4", level: "L2", status: "locked" as CourseStatus },
+    ],
+  },
 ]
 
 const courseImages: Record<number, string> = {
-  2: "/course-cover-1.png",
-  3: "/course-cover-2.png",
+  10: "/course-cover-2.png",
+  11: "/course-cover-1.png",
+  12: "/course-cover-1.png",
+  13: "/course-cover-2.png",
+  20: "/course-cover-1.png",
+  21: "/course-cover-2.png",
+  22: "/course-cover-1.png",
+  23: "/course-cover-2.png",
   4: "/course-cover-3.png",
 }
 
@@ -63,12 +109,12 @@ const avatarOptions = [
 ]
 
 export function HomePage({
-  onViewCourseMap,
   onViewProfile,
+  onViewLevel,
   onAddAdvisor,
   onPreStudy,
   onCourseClick,
-  isPurchasedUser = true,
+  scrollToUnit,
   showWelcome = false,
   onWelcomeDone,
   showGuide = false,
@@ -76,13 +122,9 @@ export function HomePage({
   onGuidePreStudy,
   onGuideAddAdvisor,
 }: HomePageProps) {
-  const [showPurchased] = useState(isPurchasedUser)
   const [welcomeVisible, setWelcomeVisible] = useState(showWelcome)
   const [welcomeName, setWelcomeName] = useState("")
   const [selectedAvatar, setSelectedAvatar] = useState("bear")
-  const [grade, setGrade] = useState("二年级")
-  const [gradeOpen, setGradeOpen] = useState(false)
-  const gradeRef = useRef<HTMLDivElement>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
   const prepCardRef = useRef<HTMLDivElement>(null)
   const advisorCardRef = useRef<HTMLDivElement>(null)
@@ -112,15 +154,16 @@ export function HomePage({
     setTimeout(measure, 80)
     return () => { cancelled = true }
   }, [guideStep])
-  const gradeOptions = ["一年级", "二年级", "三年级", "四年级", "五年级", "六年级"]
 
   useEffect(() => {
-    const handler = (e: MouseEvent) => {
-      if (gradeRef.current && !gradeRef.current.contains(e.target as Node)) setGradeOpen(false)
+    if (!scrollToUnit || !scrollRef.current) return
+    const target = scrollRef.current.querySelector(`[data-unit="${scrollToUnit}"]`) as HTMLElement
+    if (target) {
+      setTimeout(() => {
+        target.scrollIntoView({ behavior: "smooth", inline: "start", block: "nearest" })
+      }, 300)
     }
-    document.addEventListener("mousedown", handler)
-    return () => document.removeEventListener("mousedown", handler)
-  }, [])
+  }, [scrollToUnit])
 
   useEffect(() => {
     const el = scrollRef.current
@@ -175,7 +218,7 @@ export function HomePage({
       el.removeEventListener("mousemove", onMouseMove)
       el.removeEventListener("click", onClick, true)
     }
-  }, [showPurchased])
+  }, [])
 
   return (
     <TabletLayout noBg>
@@ -204,47 +247,39 @@ export function HomePage({
               </svg>
             </button>
             {/* Name + grade row + stars */}
-            <div className="flex flex-col gap-0.5">
+              <div className="flex flex-col gap-0.5">
               <div className="flex items-center gap-2">
-                <span className="text-white font-extrabold text-[15px] leading-none drop-shadow-sm">{showPurchased ? "小明" : "访客"}</span>
+                <span className="text-white font-extrabold text-[15px] leading-none drop-shadow-sm">小明</span>
                 <div className="flex items-center gap-1 bg-white/15 rounded-full px-2 py-0.5 border border-white/15">
                   <svg className="w-[12px] h-[12px]" viewBox="0 0 24 24" fill="#FFD89B"><path d="M12 2L15.09 8.26L22 9.27L17 14.14L18.18 21.02L12 17.77L5.82 21.02L7 14.14L2 9.27L8.91 8.26L12 2Z" /></svg>
                   <span className="text-white/80 font-bold text-[10px]">999</span>
                 </div>
               </div>
-              <div className="relative" ref={gradeRef}>
-                <button
-                  type="button"
-                  onClick={() => setGradeOpen(o => !o)}
-                  className="flex items-center gap-1 text-white/60 hover:text-white/80 transition-colors outline-none"
-                >
-                  <span className="font-semibold text-[11px]">{grade}</span>
-                  <svg className={`w-3 h-3 transition-transform duration-200 ${gradeOpen ? "rotate-180" : ""}`} viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clipRule="evenodd" /></svg>
-                </button>
-                {gradeOpen && (
-                  <div className="absolute top-full left-0 mt-1.5 bg-white rounded-[14px] shadow-[0_8px_30px_-6px_rgba(0,0,0,0.2)] border border-black/5 overflow-hidden z-50 min-w-[80px]" style={{ animation: "imp-scale-in 150ms cubic-bezier(0.16,1,0.3,1)" }}>
-                    {gradeOptions.map(g => (
-                      <button key={g} type="button" onClick={() => { setGrade(g); setGradeOpen(false); }} className={`w-full px-4 py-2 text-left text-[12px] font-bold transition-colors outline-none ${g === grade ? "bg-[#EEF2FF] text-[#6B4BFF]" : "text-[#334155] hover:bg-[#F8FAFC]"}`}>{g}</button>
-                    ))}
-                  </div>
-                )}
-              </div>
             </div>
           </div>
 
-          <div className="flex items-center gap-3.5 imp-fade-up imp-stagger-2">
-            {/* 学习目录 — warm yellow */}
-            <button type="button" onClick={onViewCourseMap} className="flex flex-col items-center gap-1.5 group outline-none">
-              <div className="w-[48px] h-[48px] rounded-full flex items-center justify-center bg-[#FFD93D] group-hover:scale-110 transition-all duration-200 active:scale-95 shadow-[0_4px_12px_-2px_rgba(255,217,61,0.5)]">
-                <svg className="w-[22px] h-[22px]" viewBox="0 0 32 32" fill="none">
-                  <rect x="4" y="6" width="24" height="20" rx="4" fill="#FF8C42" />
-                  <rect x="7" y="9" width="18" height="3" rx="1.5" fill="white" opacity="0.9" />
-                  <rect x="7" y="14" width="12" height="3" rx="1.5" fill="white" opacity="0.7" />
-                  <rect x="7" y="19" width="15" height="3" rx="1.5" fill="white" opacity="0.5" />
+          {/* 中间：级别标识 */}
+          <div className="absolute left-1/2 -translate-x-1/2 flex items-center imp-fade-up imp-stagger-1">
+            <button type="button" onClick={() => onViewLevel?.()} className="flex items-center gap-2.5 bg-white/20 backdrop-blur-sm rounded-full pl-2 pr-5 py-1.5 border border-white/25 hover:bg-white/30 active:scale-[0.96] transition-all duration-200 outline-none group">
+              <div className="w-[40px] h-[40px] rounded-full bg-gradient-to-br from-[#FFE066] via-[#FFB347] to-[#FF7A45] flex items-center justify-center shadow-[0_3px_12px_-2px_rgba(255,140,66,0.5)] group-hover:scale-110 transition-transform">
+                <svg viewBox="0 0 40 40" className="w-[28px] h-[28px]">
+                  <circle cx="20" cy="20" r="14" fill="white" opacity="0.3" />
+                  <text x="20" y="21" textAnchor="middle" dominantBaseline="central" fill="white" fontSize="14" fontWeight="900" fontFamily="Nunito, system-ui, sans-serif">2</text>
+                  <circle cx="30" cy="10" r="4" fill="#FF6B9D" />
+                  <path d="M28.5 10 L30 7.5 L31.5 10" fill="#FFE066" />
+                  <circle cx="10" cy="12" r="3" fill="#A78BFA" opacity="0.8" />
+                  <circle cx="32" cy="28" r="2.5" fill="#34D399" opacity="0.7" />
                 </svg>
               </div>
-              <span className="text-[9px] font-bold text-white/70">学习目录</span>
+              <div className="flex flex-col">
+                <span className="text-white/50 text-[9px] font-bold tracking-widest uppercase leading-none">Level</span>
+                <span className="text-white font-black text-[17px] leading-tight drop-shadow-sm" style={{ fontFamily: "'Nunito', system-ui, sans-serif" }}>L2</span>
+              </div>
+              <svg viewBox="0 0 16 16" className="w-[12px] h-[12px] text-white/40 ml-0.5"><path d="M6 3l5 5-5 5" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" fill="none" /></svg>
             </button>
+          </div>
+
+          <div className="flex items-center gap-3.5 imp-fade-up imp-stagger-2">
             {/* 常见问题 — mint green */}
             <button type="button" className="flex flex-col items-center gap-1.5 group outline-none">
               <div className="w-[48px] h-[48px] rounded-full flex items-center justify-center bg-[#A8E6CF] group-hover:scale-110 transition-all duration-200 active:scale-95 shadow-[0_4px_12px_-2px_rgba(168,230,207,0.5)]">
@@ -272,258 +307,168 @@ export function HomePage({
         </div>
 
         {/* ===== MAIN CONTENT ===== */}
-        <div className="absolute top-[120px] left-0 right-0 bottom-[48px] flex flex-col z-10 px-16 justify-center gap-6 min-w-0 overflow-hidden">
-          {showPurchased ? (
-            <>
-              {/* 本周课程 — container with 4 cards */}
-              <div
-                className="shrink-0 min-w-0 overflow-hidden bg-white/[0.12] backdrop-blur-sm rounded-[28px] border border-white/[0.15] p-6 imp-fade-up imp-stagger-1"
-                style={{ boxShadow: "0 8px 32px -8px rgba(0,0,0,0.08)" }}
-              >
-                <div className="flex items-center justify-between mb-5">
-                  <div className="flex items-center gap-3">
-                    <h2 className="text-white text-[18px] font-extrabold tracking-tight drop-shadow-sm">本周课程</h2>
-                    <div className="flex items-center gap-1 bg-white/15 rounded-full px-2.5 py-1 border border-white/10">
-                      <span className="text-[10px] text-white/70 font-bold">5项</span>
-                    </div>
+        <div className="absolute top-[112px] left-0 right-0 bottom-[48px] flex flex-col z-10 px-16 justify-center min-w-0 overflow-hidden">
+
+
+          {/* 卡片滚动区域 */}
+          <div ref={scrollRef} className="shrink-0 min-w-0 overflow-x-auto overflow-y-hidden hide-scrollbar select-none" style={{ WebkitOverflowScrolling: "touch" }}>
+            <div className="flex items-start gap-20 pb-4">
+              {cardGroups.map((group, gi) => {
+                const unitMatch = group.label.match(/Unit\s+(\d+)/)
+                const unitNum = unitMatch ? parseInt(unitMatch[1]) : 0
+                return (
+                <div key={group.label} data-unit={unitNum} className="shrink-0 flex flex-col imp-fade-up" style={{ animationDelay: `${gi * 80}ms` }}>
+                  <div className="mb-8 pl-1" style={{ fontFamily: "'Nunito', 'Quicksand', 'Comic Neue', system-ui, sans-serif" }}>
+                    {group.label.includes("·") ? (
+                      <>
+                        <p className="text-white/60 text-[12px] font-bold tracking-widest uppercase drop-shadow-sm">{group.label.split("·")[0].trim()}</p>
+                        <h2 className="text-white text-[22px] font-black tracking-tight drop-shadow-sm leading-tight mt-0.5">{group.label.split("·")[1].trim()}</h2>
+                      </>
+                    ) : (
+                      <h2 className="text-white text-[22px] font-black tracking-tight drop-shadow-sm leading-tight">{group.label}</h2>
+                    )}
                   </div>
-                  <button type="button" onClick={onViewCourseMap} className="group flex items-center gap-1 text-white/50 text-[12px] font-bold hover:text-white/80 transition-colors outline-none bg-white/10 rounded-full px-4 py-1.5 border border-white/10 hover:bg-white/20">
-                    查看全部
-                    <svg className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" viewBox="0 0 24 24" fill="currentColor"><path d="M8.59 16.59L13.17 12 8.59 7.41 10 6l6 6-6 6-1.41-1.41z" /></svg>
-                  </button>
-                </div>
+                  <div className="flex items-center gap-5" style={{ height: 500 }}>
+                    {group.cards.map((card, ci) => {
+                      const isLearning = card.type === "course" && card.status === "learning"
+                      const isLocked = card.type === "course" && card.status === "locked"
+                      const prevCard = ci > 0 ? group.cards[ci - 1] : null
+                      const prevCompleted = !prevCard || prevCard.type !== "course" || prevCard.status === "completed"
+                      const canStudy = card.type === "course" && !isLocked && !isLearning && card.status === "unlocked" ? prevCompleted : true
+                      const shadow = isLearning
+                        ? "0 0 0 2.5px rgba(107,75,255,0.5), 0 8px 28px -4px rgba(107,75,255,0.25), 0 4px 12px -2px rgba(0,0,0,0.08)"
+                        : "0 6px 22px -4px rgba(0,0,0,0.1)"
+                      const hoverShadow = isLearning
+                        ? "0 0 0 2.5px rgba(107,75,255,0.6), 0 16px 40px -6px rgba(107,75,255,0.3), 0 8px 20px -4px rgba(0,0,0,0.1)"
+                        : "0 14px 36px -6px rgba(0,0,0,0.18)"
+                      const cardW = isLearning ? "w-[320px]" : "w-[290px]"
+                      const cardCls = `${cardW} shrink-0 rounded-[48px] overflow-hidden group flex flex-col snap-start ${isLocked ? "opacity-60 grayscale-[30%] cursor-not-allowed" : "cursor-pointer"}`
+                      const cardSty: React.CSSProperties = {
+                        transition: "transform 400ms cubic-bezier(0.16,1,0.3,1), box-shadow 400ms cubic-bezier(0.16,1,0.3,1)",
+                        boxShadow: shadow,
+                        border: "2.5px solid rgba(255,255,255,0.7)",
+                        outline: isLearning ? "3.5px solid white" : "none",
+                        outlineOffset: isLearning ? "6px" : "0",
+                      }
+                      const onE = (e: React.MouseEvent<HTMLDivElement>) => { if (!isLocked) { e.currentTarget.style.transform = "translateY(-3px)"; e.currentTarget.style.boxShadow = hoverShadow } }
+                      const onL = (e: React.MouseEvent<HTMLDivElement>) => { e.currentTarget.style.transform = ""; e.currentTarget.style.boxShadow = shadow }
 
-                {/* Scrollable cards — uniform size, horizontal drag scroll */}
-                <div ref={scrollRef} className="flex items-stretch gap-5 pb-2 min-w-0 select-none hide-scrollbar" style={{ overflowX: "scroll", overflowY: "hidden", scrollSnapType: "x mandatory", WebkitOverflowScrolling: "touch" }}>
-                  {weekCards.map((card, i) => {
-                    const isLearning = card.type === "course" && card.status === "learning"
-                    const shadow = isLearning
-                      ? "0 0 0 2.5px rgba(255,122,69,0.5), 0 8px 28px -4px rgba(255,122,69,0.25), 0 4px 12px -2px rgba(0,0,0,0.08)"
-                      : "0 6px 22px -4px rgba(0,0,0,0.1)"
-                    const hoverShadow = isLearning
-                      ? "0 0 0 2.5px rgba(255,122,69,0.6), 0 16px 40px -6px rgba(255,122,69,0.3), 0 8px 20px -4px rgba(0,0,0,0.1)"
-                      : "0 14px 36px -6px rgba(0,0,0,0.18)"
-                    const cardCls = "w-[260px] shrink-0 rounded-[22px] overflow-hidden cursor-pointer group imp-scale-in flex flex-col snap-start"
-                    const cardSty: React.CSSProperties = {
-                      animationDelay: `${i * 60}ms`,
-                      transition: "transform 400ms cubic-bezier(0.16,1,0.3,1), box-shadow 400ms cubic-bezier(0.16,1,0.3,1)",
-                      boxShadow: shadow,
-                      border: isLearning ? "2.5px solid #FF7A45" : "2.5px solid rgba(255,255,255,0.7)",
-                    }
-                    const onE = (e: React.MouseEvent<HTMLDivElement>) => { e.currentTarget.style.transform = "translateY(-3px)"; e.currentTarget.style.boxShadow = hoverShadow; }
-                    const onL = (e: React.MouseEvent<HTMLDivElement>) => { e.currentTarget.style.transform = ""; e.currentTarget.style.boxShadow = shadow; }
-
-                    if (card.type === "prep") {
-                      return (
-                        <div ref={prepCardRef} key={card.id} className={`${cardCls} bg-[#FFF8F0]`} style={{ ...cardSty, position: "relative", zIndex: guideStep === 1 ? 60 : undefined }} onMouseEnter={onE} onMouseLeave={onL}>
-                          <div className="mx-3.5 mt-3.5 rounded-[16px] flex items-center justify-center bg-[#FFEDD5]" style={{ aspectRatio: "4/3" }}>
-                            <svg viewBox="0 0 64 64" className="w-[72px] h-[72px]">
-                              <rect x="14" y="12" width="36" height="44" rx="8" fill="#FFB347" />
-                              <rect x="20" y="20" width="24" height="4" rx="2" fill="white" opacity="0.8" />
-                              <rect x="20" y="28" width="16" height="4" rx="2" fill="white" opacity="0.6" />
-                              <circle cx="44" cy="44" r="10" fill="#FF7A45" />
-                              <path d="M40 44 L43 47 L48 41" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" fill="none" />
-                            </svg>
-                          </div>
-                          <div className="px-4 pt-3.5 pb-4 flex flex-col gap-1.5 flex-1">
-                            <h3 className="text-[#0F172A] font-extrabold text-[15px] leading-snug">{card.title}</h3>
-                            <p className="text-[#94A3B8] text-[11px] font-medium leading-snug">{card.subtitle}</p>
-                            <button type="button" onClick={() => onPreStudy?.()} className="w-full py-2.5 rounded-full font-bold text-[12px] bg-[#FFB347] text-white active:scale-[0.97] outline-none mt-auto shadow-[0_4px_12px_-3px_rgba(255,179,71,0.4)]" style={{ transition: "all 200ms cubic-bezier(0.16,1,0.3,1)" }}>开始准备 ✨</button>
-                          </div>
-                        </div>
-                      )
-                    }
-
-                    if (card.type === "advisor") {
-                      return (
-                        <div ref={advisorCardRef} key={card.id} className={`${cardCls} bg-[#F0F7FF]`} style={{ ...cardSty, position: "relative", zIndex: guideStep === 2 ? 60 : undefined }} onMouseEnter={onE} onMouseLeave={onL}>
-                          <div className="mx-3.5 mt-3.5 rounded-[16px] flex items-center justify-center bg-[#DBEAFE]" style={{ aspectRatio: "4/3" }}>
-                            <svg viewBox="0 0 64 64" className="w-[72px] h-[72px]">
-                              <circle cx="32" cy="24" r="12" fill="#60A5FA" /><ellipse cx="32" cy="52" rx="18" ry="10" fill="#60A5FA" />
-                              <circle cx="32" cy="24" r="8" fill="#BFDBFE" /><circle cx="28" cy="22" r="2" fill="#1E3A5F" /><circle cx="36" cy="22" r="2" fill="#1E3A5F" />
-                              <path d="M29 28 Q32 31 35 28" stroke="#1E3A5F" strokeWidth="1.5" fill="none" strokeLinecap="round" />
-                              <circle cx="46" cy="18" r="8" fill="#34D399" /><path d="M43 18 L45 20 L49 16" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" fill="none" />
-                            </svg>
-                          </div>
-                          <div className="px-4 pt-3.5 pb-4 flex flex-col gap-1.5 flex-1">
-                            <h3 className="text-[#0F172A] font-extrabold text-[15px] leading-snug">{card.title}</h3>
-                            <p className="text-[#94A3B8] text-[11px] font-medium leading-snug">{card.subtitle}</p>
-                            <button type="button" onClick={() => onAddAdvisor?.()} className="w-full py-2.5 rounded-full font-bold text-[12px] bg-[#60A5FA] text-white active:scale-[0.97] outline-none mt-auto shadow-[0_4px_12px_-3px_rgba(96,165,250,0.4)]" style={{ transition: "all 200ms cubic-bezier(0.16,1,0.3,1)" }}>添加顾问 💬</button>
-                          </div>
-                        </div>
-                      )
-                    }
-
-                    const isCompleted = card.status === "completed"
-                    const statusBg = isCompleted
-                      ? "bg-[#34D399] text-white"
-                      : isLearning ? "bg-[#FF7A45] text-white" : "bg-[#EEF2FF] text-[#6B4BFF] border border-[#C7D2FE]"
-                    const statusText = isCompleted ? "已完成 ✅" : isLearning ? "学习中 🔥" : "待学习 ✨"
-                    const btnClass = isCompleted
-                      ? "bg-[#34D399] text-white shadow-[0_4px_12px_-3px_rgba(52,211,153,0.4)]"
-                      : isLearning
-                        ? "bg-[#FF7A45] text-white shadow-[0_4px_12px_-3px_rgba(255,122,69,0.4)]"
-                        : "bg-[#EEF2FF] text-[#6B4BFF] hover:bg-[#C7D2FE]"
-                    const btnText = isCompleted ? "再学一次 ↻" : isLearning ? "继续学习 →" : "开始学习 →"
-
-                    return (
-                      <div key={card.id} className={`${cardCls} bg-white`} style={cardSty} onMouseEnter={onE} onMouseLeave={onL}>
-                        <div className="mx-3.5 mt-3.5 rounded-[16px] overflow-hidden" style={{ aspectRatio: "4/3" }}>
-                          <img src={courseImages[card.id]} alt={card.title} className="w-full h-full object-cover" />
-                        </div>
-                        <div className="px-4 pt-3.5 pb-4 flex flex-col gap-1.5 flex-1">
-                          <div className="flex items-center gap-2">
-                            <div className={`flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold ${statusBg}`}>
-                              {isLearning && <span className="w-[5px] h-[5px] rounded-full bg-white imp-pulse-soft" />}
-                              {statusText}
+                      if (card.type === "prep") {
+                        return (
+                          <div ref={prepCardRef} key={card.id} className={`${cardCls} bg-[#FFF8F0]`} style={{ ...cardSty, minHeight: 460, position: "relative", zIndex: guideStep === 1 ? 60 : undefined }} onMouseEnter={onE} onMouseLeave={onL}>
+                            <div className="px-5 pt-5 pb-2" style={{ fontFamily: "'Nunito', 'Quicksand', 'Comic Neue', system-ui, sans-serif" }}>
+                              <p className="text-[#94A3B8] text-[9px] font-bold tracking-wider uppercase">STEP 1</p>
+                              <h3 className="text-[#0F172A] font-black text-[22px] leading-snug mt-0.5">{card.title}</h3>
                             </div>
-                            <div className="bg-[#F8FAFC] text-[#6B4BFF] font-extrabold text-[10px] px-2.5 py-1 rounded-full border border-[#E2E8F0]">⭐ {card.level}</div>
-                          </div>
-                          <p className="text-[#94A3B8] text-[10px] font-bold tracking-wider uppercase">{card.subtitle}</p>
-                          <h3 className="text-[#0F172A] font-extrabold text-[15px] leading-snug">{card.title}</h3>
-                          <button type="button" onClick={() => onCourseClick?.()} className={`w-full py-2.5 rounded-full font-bold text-[12px] active:scale-[0.97] outline-none mt-auto ${btnClass}`} style={{ transition: "all 200ms cubic-bezier(0.16,1,0.3,1)" }}>{btnText}</button>
-                        </div>
-                      </div>
-                    )
-                  })}
-                </div>
-              </div>
-
-              {/* Marketing section — taller and more spacious */}
-              <div className="flex gap-5 shrink-0 imp-fade-up" style={{ animationDelay: "360ms", height: "clamp(120px, 16vh, 150px)" }}>
-                {/* Promo card */}
-                <div
-                  className="flex-[1.6] bg-white/95 backdrop-blur-xl rounded-[24px] px-7 py-5 flex items-center relative overflow-hidden group cursor-pointer border-2 border-white/50"
-                  style={{ transition: "all 400ms cubic-bezier(0.16,1,0.3,1)", boxShadow: "0 6px 24px -6px rgba(0,0,0,0.1)", borderRadius: "24px 24px 32px 16px" }}
-                  onMouseEnter={e => { e.currentTarget.style.transform = "translateY(-3px)"; e.currentTarget.style.boxShadow = "0 16px 40px -8px rgba(0,0,0,0.15)"; }}
-                  onMouseLeave={e => { e.currentTarget.style.transform = ""; e.currentTarget.style.boxShadow = "0 6px 24px -6px rgba(0,0,0,0.1)"; }}
-                >
-                  <div className="absolute inset-0 bg-gradient-to-br from-[#FFF5F0]/80 via-white/40 to-transparent pointer-events-none" />
-                  <div className="absolute right-6 top-1/2 -translate-y-1/2 opacity-80 group-hover:scale-110 group-hover:rotate-3" style={{ transition: "all 500ms cubic-bezier(0.16,1,0.3,1)" }}>
-                    <svg viewBox="0 0 72 72" className="w-[68px] h-[68px]">
-                      <rect x="12" y="26" width="48" height="38" rx="8" fill="#F2CC8F" />
-                      <rect x="28" y="26" width="16" height="38" fill="#E8BA78" />
-                      <rect x="6" y="16" width="60" height="16" rx="6" fill="#FF7A45" />
-                      <path d="M36 16 Q26 4 16 16" stroke="#FF7A45" strokeWidth="4" strokeLinecap="round" fill="none" />
-                      <path d="M36 16 Q46 4 56 16" stroke="#FF7A45" strokeWidth="4" strokeLinecap="round" fill="none" />
-                      <circle cx="36" cy="24" r="4" fill="#FFE4D6" />
-                    </svg>
-                  </div>
-                  <div className="relative z-10 flex flex-col justify-center">
-                    <div className="flex items-center gap-2.5 mb-1.5">
-                      <span className="bg-gradient-to-r from-[#FF7A45] to-[#FF5722] text-white text-[10px] font-bold px-2.5 py-[3px] rounded-full shadow-sm">🎉 限时</span>
-                      <h3 className="text-[#0F172A] text-[15px] font-extrabold">续费享 8 折优惠</h3>
-                    </div>
-                    <p className="text-[#64748B] font-medium text-[12px] mb-3">老学员专属，续费L3课程立减200元</p>
-                    <button type="button" className="bg-gradient-to-r from-[#FF7A45] to-[#FF5722] text-white px-5 py-2 rounded-full text-[12px] font-bold w-fit shadow-[0_4px_16px_-4px_rgba(255,87,34,0.45)] active:scale-[0.97] outline-none hover:shadow-[0_8px_24px_-4px_rgba(255,87,34,0.55)]" style={{ transition: "all 200ms cubic-bezier(0.16,1,0.3,1)" }}>
-                      立即续费 →
-                    </button>
-                  </div>
-                </div>
-
-                {/* Invite card */}
-                <div
-                  className="flex-1 bg-white/95 backdrop-blur-xl rounded-[24px] px-7 py-5 flex flex-col justify-center border-2 border-white/50 cursor-pointer group relative overflow-hidden"
-                  style={{ transition: "all 400ms cubic-bezier(0.16,1,0.3,1)", boxShadow: "0 6px 24px -6px rgba(0,0,0,0.1)", borderRadius: "24px 24px 16px 32px" }}
-                  onMouseEnter={e => { e.currentTarget.style.transform = "translateY(-3px)"; e.currentTarget.style.boxShadow = "0 16px 40px -8px rgba(0,0,0,0.15)"; }}
-                  onMouseLeave={e => { e.currentTarget.style.transform = ""; e.currentTarget.style.boxShadow = "0 6px 24px -6px rgba(0,0,0,0.1)"; }}
-                >
-                  <div className="absolute inset-0 bg-gradient-to-br from-[#EEF2FF]/80 via-white/40 to-transparent pointer-events-none" />
-                  <div className="absolute right-5 bottom-3 text-[36px] opacity-60 group-hover:scale-110 group-hover:-rotate-6" style={{ transition: "all 500ms cubic-bezier(0.16,1,0.3,1)" }}>🤝</div>
-                  <h3 className="text-[#0F172A] text-[15px] font-extrabold mb-1 relative z-10">邀请好友</h3>
-                  <p className="text-[#64748B] font-medium text-[12px] mb-3 relative z-10">邀请 1 人得 30 天会员</p>
-                  <button type="button" className="bg-[#6B7BFF] text-white px-5 py-2 rounded-full text-[12px] font-bold w-fit shadow-[0_4px_16px_-4px_rgba(107,123,255,0.4)] active:scale-[0.97] outline-none relative z-10 hover:bg-[#5C6BC0]" style={{ transition: "all 200ms cubic-bezier(0.16,1,0.3,1)" }}>
-                    立即邀请 →
-                  </button>
-                </div>
-              </div>
-            </>
-          ) : (
-            /* 未购买用户 */
-            <>
-              <div className="flex gap-6 flex-1 min-h-0 imp-fade-up imp-stagger-1">
-                <div className="flex-[1.2] bg-white/95 backdrop-blur-xl border-2 border-white/50 rounded-[28px] p-6 flex flex-col relative overflow-hidden" style={{ boxShadow: "0 8px 32px -8px rgba(0,0,0,0.12)", borderRadius: "28px 28px 36px 16px" }}>
-                  <div className="absolute inset-0 bg-gradient-to-br from-white/50 via-transparent to-transparent pointer-events-none" />
-                  <div className="flex items-center justify-between mb-4 shrink-0 relative z-10">
-                    <h2 className="text-[#0F172A] text-[18px] font-extrabold">免费体验课</h2>
-                    <span className="bg-gradient-to-r from-[#FF7A45] to-[#FF5722] text-white text-[10px] font-bold px-3 py-1.5 rounded-full shadow-sm imp-pulse-soft">🎁 限时免费</span>
-                  </div>
-                  <div className="flex gap-4 flex-1 min-h-0 relative z-10">
-                    {trialCourses.map((course) => {
-                      const isLocked = course.status === "locked"
-                      return (
-                        <div key={course.id} className={`flex-1 rounded-[20px] overflow-hidden bg-white flex flex-col ${isLocked ? "opacity-50 grayscale-[25%]" : ""}`} style={{ transition: "transform 400ms cubic-bezier(0.16,1,0.3,1), box-shadow 400ms cubic-bezier(0.16,1,0.3,1)", boxShadow: "0 4px 16px -4px rgba(0,0,0,0.08)", border: "2px solid rgba(255,255,255,0.7)", borderRadius: course.id === 1 ? "20px 20px 28px 12px" : "12px 20px 20px 28px" }} onMouseEnter={e => { if (!isLocked) { e.currentTarget.style.transform = "translateY(-4px)"; e.currentTarget.style.boxShadow = "0 16px 40px -8px rgba(0,0,0,0.15)"; } }} onMouseLeave={e => { e.currentTarget.style.transform = ""; e.currentTarget.style.boxShadow = "0 4px 16px -4px rgba(0,0,0,0.08)"; }}>
-                          <div className="aspect-[4/3] relative overflow-hidden" style={{ backgroundColor: course.id === 1 ? "#FFF0EB" : "#EEF2FF" }}>
-                            <div className="absolute inset-0 flex items-center justify-center">
-                              <svg viewBox="0 0 80 80" className="w-14 h-14"><circle cx="40" cy="40" r="30" fill="white" /><circle cx="30" cy="36" r="3.5" fill="#333" /><circle cx="50" cy="36" r="3.5" fill="#333" /><circle cx="29" cy="34.5" r="1.2" fill="white" /><circle cx="49" cy="34.5" r="1.2" fill="white" /><path d="M32 50 Q40 58 48 50" stroke="#FF7A45" strokeWidth="3" fill="none" strokeLinecap="round" /></svg>
+                            <div className="flex-1 flex items-center justify-center px-4 py-2">
+                              <div className="w-full rounded-[32px] flex items-center justify-center bg-[#FFEDD5] overflow-hidden" style={{ aspectRatio: "4/3" }}>
+                                <svg viewBox="0 0 64 64" className="w-[56px] h-[56px]">
+                                  <rect x="14" y="12" width="36" height="44" rx="8" fill="#FFB347" />
+                                  <rect x="20" y="20" width="24" height="4" rx="2" fill="white" opacity="0.8" />
+                                  <rect x="20" y="28" width="16" height="4" rx="2" fill="white" opacity="0.6" />
+                                  <circle cx="44" cy="44" r="10" fill="#FF7A45" />
+                                  <path d="M40 44 L43 47 L48 41" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+                                </svg>
+                              </div>
                             </div>
-                            <div className="absolute top-2.5 left-2.5">
-                              {isLocked ? (
-                                <div className="flex items-center gap-1 bg-[#E2E8F0] text-[#64748B] px-2 py-1 rounded-full text-[9px] font-bold shadow-sm">🔒 未解锁</div>
-                              ) : (
-                                <div className="flex items-center gap-1 bg-[#EEF2FF] text-[#4F46E5] px-2 py-1 rounded-full text-[9px] font-bold shadow-sm border border-[#C7D2FE]">✨ 待学习</div>
-                              )}
+                            <div className="px-5 pt-3 pb-8 flex items-center justify-center">
+                              <button type="button" onClick={() => onPreStudy?.()} className="w-[65%] py-3 rounded-full font-extrabold text-[12px] bg-[#FFB347] text-white active:scale-[0.97] outline-none shadow-[0_4px_12px_-3px_rgba(255,179,71,0.4)]" style={{ transition: "all 200ms cubic-bezier(0.16,1,0.3,1)" }}>开始准备 ✨</button>
                             </div>
                           </div>
-                          <div className="px-3.5 pt-2.5 pb-3 flex flex-col flex-1">
-                            <span className="text-[#94A3B8] font-bold text-[9px] tracking-wide mb-0.5">{course.level}</span>
-                            <h3 className="text-[#0F172A] font-extrabold text-[15px] leading-snug mb-0.5">{course.title}</h3>
-                            <p className="text-[#94A3B8] font-medium text-[11px] mb-auto">{course.desc}</p>
-                            <button type="button" className={`w-full py-2 rounded-full font-bold text-[11px] mt-2 ${isLocked ? "bg-[#E2E8F0] text-[#94A3B8] cursor-not-allowed" : "bg-[#EEF2FF] text-[#4F46E5] hover:bg-[#C7D2FE]"}`} disabled={isLocked} style={{ transition: "all 150ms cubic-bezier(0.16,1,0.3,1)" }}>{isLocked ? "敬请期待" : "开始学习 →"}</button>
+                        )
+                      }
+
+                      if (card.type === "advisor") {
+                        return (
+                          <div ref={advisorCardRef} key={card.id} className={`${cardCls} bg-[#F0F7FF]`} style={{ ...cardSty, minHeight: 460, position: "relative", zIndex: guideStep === 2 ? 60 : undefined }} onMouseEnter={onE} onMouseLeave={onL}>
+                            <div className="px-5 pt-5 pb-2" style={{ fontFamily: "'Nunito', 'Quicksand', 'Comic Neue', system-ui, sans-serif" }}>
+                              <p className="text-[#94A3B8] text-[9px] font-bold tracking-wider uppercase">STEP 2</p>
+                              <h3 className="text-[#0F172A] font-black text-[22px] leading-snug mt-0.5">{card.title}</h3>
+                            </div>
+                            <div className="flex-1 flex items-center justify-center px-4 py-2">
+                              <div className="w-full rounded-[32px] flex items-center justify-center bg-[#DBEAFE] overflow-hidden" style={{ aspectRatio: "4/3" }}>
+                                <svg viewBox="0 0 64 64" className="w-[56px] h-[56px]">
+                                  <circle cx="32" cy="24" r="12" fill="#60A5FA" /><ellipse cx="32" cy="52" rx="18" ry="10" fill="#60A5FA" />
+                                  <circle cx="32" cy="24" r="8" fill="#BFDBFE" /><circle cx="28" cy="22" r="2" fill="#1E3A5F" /><circle cx="36" cy="22" r="2" fill="#1E3A5F" />
+                                  <path d="M29 28 Q32 31 35 28" stroke="#1E3A5F" strokeWidth="1.5" fill="none" strokeLinecap="round" />
+                                  <circle cx="46" cy="18" r="8" fill="#34D399" /><path d="M43 18 L45 20 L49 16" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+                                </svg>
+                              </div>
+                            </div>
+                            <div className="px-5 pt-3 pb-8 flex items-center justify-center">
+                              <button type="button" onClick={() => onAddAdvisor?.()} className="w-[65%] py-3 rounded-full font-extrabold text-[12px] bg-[#60A5FA] text-white active:scale-[0.97] outline-none shadow-[0_4px_12px_-3px_rgba(96,165,250,0.4)]" style={{ transition: "all 200ms cubic-bezier(0.16,1,0.3,1)" }}>添加顾问 💬</button>
+                            </div>
+                          </div>
+                        )
+                      }
+
+                      const isCompleted = card.status === "completed"
+                      const statusBg = isCompleted
+                        ? "bg-[#34D399] text-white"
+                        : isLearning ? "bg-[#6B4BFF] text-white" : isLocked ? "bg-[#CBD5E1] text-[#475569]" : "bg-[#EEF2FF] text-[#6B4BFF] border border-[#C7D2FE]"
+                      const statusText = isCompleted ? "已学习 ✅" : isLocked ? "未解锁 🔒" : "去学习"
+                      const btnClass = isCompleted
+                        ? "bg-[#34D399] text-white shadow-[0_4px_12px_-3px_rgba(52,211,153,0.4)]"
+                        : isLearning
+                          ? "bg-[#6B4BFF] text-white shadow-[0_4px_12px_-3px_rgba(107,75,255,0.4)]"
+                          : isLocked
+                            ? "bg-[#E2E8F0] text-[#94A3B8] cursor-not-allowed"
+                            : "bg-transparent text-[#6B4BFF] border-2 border-[#6B4BFF] hover:bg-[#6B4BFF]/5"
+                      const btnText = isCompleted ? "查看报告 →" : isLearning ? "去学习 →" : isLocked ? "敬请期待" : "去学习"
+
+                      return (
+                        <div key={card.id} className={`${cardCls} bg-white`} style={{ ...cardSty, minHeight: isLearning ? 500 : 460 }} onMouseEnter={onE} onMouseLeave={onL}>
+                          {/* 顶部：Lesson + 标题 */}
+                          <div className="px-5 pt-5 pb-2" style={{ fontFamily: "'Nunito', 'Quicksand', 'Comic Neue', system-ui, sans-serif" }}>
+                            <p className="text-[#94A3B8] text-[9px] font-bold tracking-wider uppercase">{card.subtitle}</p>
+                            <h3 className="text-[#0F172A] font-black text-[22px] leading-snug mt-0.5">{card.title}</h3>
+                          </div>
+                          {/* 中部：封面居中 */}
+                          <div className="flex-1 flex items-center justify-center px-4 py-2">
+                            <div className="w-full rounded-[32px] overflow-hidden" style={{ aspectRatio: "4/3" }}>
+                              <img src={courseImages[card.id] || "/course-cover-1.png"} alt={card.title} className="w-full h-full object-cover" />
+                            </div>
+                          </div>
+                          {/* 底部：状态图标 */}
+                          <div className="px-5 pt-3 pb-8 flex items-center justify-center">
+                            {isLocked ? (
+                              <div className="w-[48px] h-[48px] rounded-full bg-[#F1F5F9] flex items-center justify-center">
+                                <svg viewBox="0 0 24 24" className="w-[24px] h-[24px] text-[#CBD5E1]" fill="currentColor">
+                                  <path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1s3.1 1.39 3.1 3.1v2z" />
+                                </svg>
+                              </div>
+                            ) : isCompleted ? (
+                              <div className="flex items-center gap-2 cursor-pointer" onClick={() => onCourseClick?.()}>
+                                <div className="w-[32px] h-[32px] rounded-full bg-[#34D399] flex items-center justify-center">
+                                  <svg viewBox="0 0 24 24" className="w-[18px] h-[18px] text-white" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+                                    <path d="M5 13l4 4L19 7" />
+                                  </svg>
+                                </div>
+                                <span className="text-[#34D399] font-extrabold text-[14px]">已学习</span>
+                              </div>
+                            ) : isLearning ? (
+                              <button type="button" onClick={() => onCourseClick?.()} className="w-[52px] h-[52px] rounded-full bg-[#6B4BFF] flex items-center justify-center active:scale-[0.93] shadow-[0_4px_16px_-3px_rgba(107,75,255,0.5)]" style={{ transition: "all 200ms cubic-bezier(0.16,1,0.3,1)" }}>
+                                <svg viewBox="0 0 24 24" className="w-[26px] h-[26px] text-white ml-[2px]" fill="currentColor">
+                                  <path d="M8 5v14l11-7z" />
+                                </svg>
+                              </button>
+                            ) : (
+                              <button type="button" onClick={() => onCourseClick?.()} className="w-[52px] h-[52px] rounded-full bg-transparent border-[2.5px] border-[#6B4BFF] flex items-center justify-center active:scale-[0.93]" style={{ transition: "all 200ms cubic-bezier(0.16,1,0.3,1)" }}>
+                                <svg viewBox="0 0 24 24" className="w-[26px] h-[26px] text-[#6B4BFF] ml-[2px]" fill="currentColor">
+                                  <path d="M8 5v14l11-7z" />
+                                </svg>
+                              </button>
+                            )}
                           </div>
                         </div>
                       )
                     })}
                   </div>
                 </div>
-                <div className="flex-1 bg-white/95 backdrop-blur-xl rounded-[28px] p-6 flex flex-col relative overflow-hidden border-2 border-white/50 imp-fade-up imp-stagger-2" style={{ boxShadow: "0 8px 32px -8px rgba(0,0,0,0.12)", borderRadius: "28px 28px 16px 36px" }}>
-                  <div className="absolute inset-0 bg-gradient-to-br from-white/50 via-transparent to-transparent pointer-events-none" />
-                  <div className="relative z-10 flex flex-col h-full">
-                    <h3 className="text-[#0F172A] text-[18px] font-extrabold mb-2 flex items-center gap-2.5">
-                      <div className="bg-gradient-to-br from-[#FF956B] to-[#FF5722] p-2 rounded-xl text-white shadow-[0_4px_12px_-4px_rgba(255,87,34,0.4)]">
-                        <svg className="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2L15.09 8.26L22 9.27L17 14.14L18.18 21.02L12 17.77L5.82 21.02L7 14.14L2 9.27L8.91 8.26L12 2Z" /></svg>
-                      </div>
-                      Luna口语课程
-                    </h3>
-                    <p className="text-[#64748B] font-medium text-[12px] mb-3 leading-relaxed">AI外教一对一，专为3-12岁儿童设计的英语口语课程。</p>
-                    <div className="flex flex-col gap-2 mb-4 flex-1 justify-center">
-                      {["AI智能外教，随时随地学习", "游戏化教学，激发学习兴趣", "科学分级，因材施教"].map((text) => (
-                        <div key={text} className="flex items-center gap-2.5 text-[12px] font-semibold text-[#1E293B] bg-[#F8FAFC] p-2.5 rounded-xl border border-[#E2E8F0]">
-                          <div className="bg-[#DCFCE7] p-1 rounded-lg text-[#16A34A]"><svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41L9 16.17z" /></svg></div>
-                          {text}
-                        </div>
-                      ))}
-                    </div>
-                    <div className="mt-auto flex flex-col gap-2">
-                      <button type="button" className="w-full py-2.5 bg-gradient-to-r from-[#FF7A45] to-[#FF5722] text-white rounded-full font-bold text-[13px] shadow-[0_6px_20px_-4px_rgba(255,87,34,0.45)] active:scale-[0.98] outline-none" style={{ transition: "all 200ms cubic-bezier(0.16,1,0.3,1)" }} onMouseEnter={e => { e.currentTarget.style.transform = "translateY(-1px)"; }} onMouseLeave={e => { e.currentTarget.style.transform = ""; }}>兑换课程 →</button>
-                      <button type="button" className="w-full py-2.5 bg-[#F1F5F9] text-[#475569] border border-[#E2E8F0] rounded-full font-bold text-[13px] active:scale-[0.98] outline-none hover:bg-[#E2E8F0]" style={{ transition: "all 150ms cubic-bezier(0.16,1,0.3,1)" }}>了解更多</button>
-                    </div>
-                  </div>
-                </div>
-              </div>
-              <div className="flex gap-5 shrink-0 imp-fade-up" style={{ animationDelay: "300ms", height: "clamp(110px, 14vh, 140px)" }}>
-                <div className="flex-[1.6] bg-white/95 backdrop-blur-xl rounded-[24px] px-7 py-5 flex items-center relative overflow-hidden group border-2 border-white/50 cursor-pointer" style={{ transition: "all 400ms cubic-bezier(0.16,1,0.3,1)", boxShadow: "0 6px 24px -6px rgba(0,0,0,0.1)", borderRadius: "24px 24px 32px 16px" }} onMouseEnter={e => { e.currentTarget.style.transform = "translateY(-3px)"; e.currentTarget.style.boxShadow = "0 16px 40px -8px rgba(0,0,0,0.15)"; }} onMouseLeave={e => { e.currentTarget.style.transform = ""; e.currentTarget.style.boxShadow = "0 6px 24px -6px rgba(0,0,0,0.1)"; }}>
-                  <div className="absolute inset-0 bg-gradient-to-br from-[#EEF2FF]/80 via-white/40 to-transparent pointer-events-none" />
-                  <div className="absolute right-6 top-1/2 -translate-y-1/2 text-[44px] opacity-50 group-hover:scale-110" style={{ transition: "transform 500ms cubic-bezier(0.16,1,0.3,1)" }}>🎊</div>
-                  <div className="relative z-10">
-                    <div className="flex items-center gap-2.5 mb-1.5">
-                      <span className="bg-[#EEF2FF] text-[#4F46E5] text-[10px] font-bold px-2.5 py-[3px] rounded-full border border-[#C7D2FE]">🆕 新人</span>
-                      <h3 className="text-[#0F172A] text-[15px] font-extrabold">新用户专享优惠</h3>
-                    </div>
-                    <p className="text-[#64748B] font-medium text-[12px] mb-3">首次购课享 8.8 折，更有惊喜伴学礼包</p>
-                    <button type="button" className="bg-[#6B7BFF] text-white px-5 py-2 rounded-full text-[12px] font-bold w-fit shadow-[0_4px_16px_-4px_rgba(107,123,255,0.4)]">立即抢购 →</button>
-                  </div>
-                </div>
-                <div className="flex-1 bg-white/95 backdrop-blur-xl rounded-[24px] px-7 py-5 flex flex-col justify-center border-2 border-white/50 cursor-pointer group relative overflow-hidden" style={{ transition: "all 400ms cubic-bezier(0.16,1,0.3,1)", boxShadow: "0 6px 24px -6px rgba(0,0,0,0.1)", borderRadius: "24px 24px 16px 32px" }} onMouseEnter={e => { e.currentTarget.style.transform = "translateY(-3px)"; e.currentTarget.style.boxShadow = "0 16px 40px -8px rgba(0,0,0,0.15)"; }} onMouseLeave={e => { e.currentTarget.style.transform = ""; e.currentTarget.style.boxShadow = "0 6px 24px -6px rgba(0,0,0,0.1)"; }}>
-                  <div className="absolute inset-0 bg-gradient-to-br from-[#FFF5F0]/80 via-white/40 to-transparent pointer-events-none" />
-                  <div className="absolute right-5 bottom-3 text-[32px] opacity-50 group-hover:scale-110 group-hover:-rotate-6" style={{ transition: "all 500ms cubic-bezier(0.16,1,0.3,1)" }}>🎈</div>
-                  <h3 className="text-[#0F172A] text-[15px] font-extrabold mb-1 relative z-10">分享有礼</h3>
-                  <p className="text-[#64748B] font-medium text-[12px] mb-3 relative z-10">分享给好友，双方得优惠</p>
-                  <button type="button" className="bg-gradient-to-r from-[#FF7A45] to-[#FF5722] text-white px-5 py-2 rounded-full text-[12px] font-bold w-fit relative z-10 shadow-[0_4px_16px_-4px_rgba(255,87,34,0.4)]">立即分享 →</button>
-                </div>
-              </div>
-            </>
-          )}
+              )})}
+            </div>
+          </div>
+
         </div>
 
         {/* Bottom branding */}

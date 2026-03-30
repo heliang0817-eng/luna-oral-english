@@ -6,7 +6,6 @@ import { HomePage } from "@/components/pages/home-page"
 import { LoginPage } from "@/components/pages/login-page"
 import { TestIntroPage } from "@/components/pages/test-intro-page"
 import { TestPage } from "@/components/pages/test-page"
-import { CourseMapPage } from "@/components/pages/course-map-page"
 import { ProfilePage } from "@/components/pages/profile-page"
 import { StudyManagePage } from "@/components/pages/study-manage-page"
 import { StudySettingsPage } from "@/components/pages/study-settings-page"
@@ -15,6 +14,11 @@ import { StudyPlanPage } from "@/components/pages/study-plan-page"
 import { ManageRecordsPage } from "@/components/pages/manage-records-page"
 import { AddAdvisorPage } from "@/components/pages/add-advisor-page"
 import { PreStudyPage } from "@/components/pages/pre-study-page"
+import { EditProfilePage } from "@/components/pages/edit-profile-page"
+import { SettingsPage } from "@/components/pages/settings-page"
+import { AccountManagePage } from "@/components/pages/account-manage-page"
+import { LevelPage } from "@/components/pages/level-page"
+import { LevelSelectPage } from "@/components/pages/level-select-page"
 import { PageType, Student, demoStudents } from "@/lib/demo-state"
 
 export default function App() {
@@ -23,7 +27,7 @@ export default function App() {
   const [isFirstLogin, setIsFirstLogin] = useState(true)
   const [showGuide, setShowGuide] = useState(true)
   const [hasCollectedInfo, setHasCollectedInfo] = useState(false)
-  const [pendingDestination, setPendingDestination] = useState<PageType | null>(null)
+  const [scrollToUnit, setScrollToUnit] = useState<number | null>(null)
   
   // 导航面板拖拽状态
   const [panelPosition, setPanelPosition] = useState({ x: 16, y: 16 })
@@ -52,30 +56,26 @@ export default function App() {
   
   // 页面导航函数
   const navigateTo = (page: PageType) => {
+    if (page !== "home") setScrollToUnit(null)
     setCurrentPage(page)
   }
   
-  const navigateWithInfoGate = (dest: PageType) => {
-    if (hasCollectedInfo) {
-      navigateTo(dest)
-    } else {
-      setPendingDestination(dest)
+  const handleLoginSuccess = () => {
+    if (!hasCollectedInfo) {
       navigateTo("test-intro")
+    } else {
+      navigateTo("home")
     }
   }
 
   const handleTestComplete = () => {
     setHasCollectedInfo(true)
-    const dest = pendingDestination || "course-map"
-    setPendingDestination(null)
-    navigateTo(dest)
+    navigateTo("home")
   }
 
   const handleTestSkip = () => {
     setHasCollectedInfo(true)
-    const dest = pendingDestination || "home"
-    setPendingDestination(null)
-    navigateTo(dest)
+    navigateTo("home")
   }
   
   // 处理退出登录
@@ -95,11 +95,11 @@ export default function App() {
       case "home":
         return (
           <HomePage 
-            onViewCourseMap={() => navigateWithInfoGate("course-map")}
             onViewProfile={() => navigateTo("profile")}
-            onAddAdvisor={() => navigateWithInfoGate("add-advisor")}
-            onPreStudy={() => navigateWithInfoGate("pre-study")}
-            onCourseClick={() => navigateWithInfoGate("course-map")}
+            onViewLevel={() => navigateTo("level")}
+            onAddAdvisor={() => navigateTo("add-advisor")}
+            onPreStudy={() => navigateTo("pre-study")}
+            scrollToUnit={scrollToUnit}
             showWelcome={isFirstLogin}
             onWelcomeDone={() => setIsFirstLogin(false)}
             showGuide={showGuide}
@@ -113,14 +113,14 @@ export default function App() {
         return (
           <LoginPage 
             onBack={() => navigateTo("splash")}
-            onSuccess={() => navigateTo("home")}
+            onSuccess={handleLoginSuccess}
           />
         )
       
       case "test-intro":
         return (
           <TestIntroPage 
-            onBack={() => navigateTo("home")}
+            onBack={handleTestSkip}
             onStartTest={() => navigateTo("test")}
             onSkip={handleTestSkip}
             student={selectedStudent}
@@ -130,19 +130,26 @@ export default function App() {
       case "test":
         return (
           <TestPage 
-            onBack={() => navigateTo("home")}
+            onBack={handleTestSkip}
             onComplete={handleTestComplete}
           />
         )
       
-      case "course-map":
+      case "level":
         return (
-          <CourseMapPage 
-            student={selectedStudent || demoStudents[0]}
-            onLogout={handleLogout}
+          <LevelPage
             onBack={() => navigateTo("home")}
-            onAddAdvisor={() => navigateTo("add-advisor")}
-            onPreStudy={() => navigateTo("pre-study")}
+            onUnitClick={(unitId) => { setScrollToUnit(unitId); navigateTo("home") }}
+            onLevelSelect={() => navigateTo("level-select")}
+          />
+        )
+
+      case "level-select":
+        return (
+          <LevelSelectPage
+            onBack={() => navigateTo("level")}
+            currentLevel="L2"
+            onSelectLevel={() => navigateTo("level")}
           />
         )
 
@@ -168,6 +175,32 @@ export default function App() {
           <ProfilePage 
             onBack={() => navigateTo("home")}
             onViewStudyManage={() => navigateTo("study-manage")}
+            onEditProfile={() => navigateTo("edit-profile")}
+            onSettings={() => navigateTo("settings")}
+          />
+        )
+
+      case "edit-profile":
+        return (
+          <EditProfilePage
+            onBack={() => navigateTo("home")}
+          />
+        )
+
+      case "settings":
+        return (
+          <SettingsPage
+            onBack={() => navigateTo("home")}
+            onLogout={handleLogout}
+            onAccountManage={() => navigateTo("account-manage")}
+          />
+        )
+
+      case "account-manage":
+        return (
+          <AccountManagePage
+            onBack={() => navigateTo("home")}
+            onLogout={handleLogout}
           />
         )
       
@@ -211,7 +244,7 @@ export default function App() {
         )
       
       default:
-        return <HomePage onViewCourseMap={() => navigateWithInfoGate("course-map")} onViewProfile={() => navigateTo("profile")} onAddAdvisor={() => navigateWithInfoGate("add-advisor")} onPreStudy={() => navigateWithInfoGate("pre-study")} onCourseClick={() => navigateWithInfoGate("course-map")} />
+        return <HomePage onViewProfile={() => navigateTo("profile")} onViewLevel={() => navigateTo("level")} onAddAdvisor={() => navigateTo("add-advisor")} onPreStudy={() => navigateTo("pre-study")} scrollToUnit={scrollToUnit} />
     }
   }
   
@@ -221,15 +254,19 @@ export default function App() {
     { key: "home", label: "3. 首页" },
     { key: "test-intro", label: "4. 信息收集引导" },
     { key: "test", label: "5. 基础信息收集" },
-    { key: "course-map", label: "6. 课程地图" },
-    { key: "profile", label: "7. 个人中心" },
-    { key: "study-manage", label: "8. 学习管理" },
-    { key: "study-settings", label: "9. 学习设置" },
-    { key: "leave-request", label: "10. 请假申请" },
-    { key: "study-plan", label: "11. 学习计划" },
-    { key: "manage-records", label: "12. 管理记录" },
-    { key: "add-advisor", label: "13. 添加学习顾问" },
-    { key: "pre-study", label: "14. 学前准备" },
+    { key: "level", label: "6. 级别" },
+    { key: "level-select", label: "7. 级别选择" },
+    { key: "profile", label: "8. 个人中心" },
+    { key: "study-manage", label: "9. 学习管理" },
+    { key: "study-settings", label: "10. 学习设置" },
+    { key: "leave-request", label: "11. 请假申请" },
+    { key: "study-plan", label: "12. 学习计划" },
+    { key: "manage-records", label: "13. 管理记录" },
+    { key: "add-advisor", label: "14. 添加学习顾问" },
+    { key: "pre-study", label: "15. 学前准备" },
+    { key: "edit-profile", label: "16. 编辑资料" },
+    { key: "settings", label: "17. 设置" },
+    { key: "account-manage", label: "18. 账户管理" },
   ]
   
   return (

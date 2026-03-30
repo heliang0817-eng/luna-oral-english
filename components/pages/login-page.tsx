@@ -63,40 +63,7 @@ export function LoginPage({ onBack, onSuccess }: LoginPageProps) {
         </header>
 
         <div className="flex-1 flex items-center justify-center px-10 pb-10">
-          <div className="flex gap-14 items-center max-w-5xl w-full">
-            {/* 左侧说明 */}
-            <div className="w-[45%] flex flex-col justify-center">
-              <div className="w-20 h-20 rounded-[24px] bg-white/20 backdrop-blur-md border border-white/30 flex items-center justify-center mb-8 shadow-[0_16px_32px_-8px_rgba(0,0,0,0.15)] relative overflow-hidden">
-                <div className="absolute inset-0 bg-gradient-to-br from-white/40 to-transparent pointer-events-none" />
-                <svg className="w-10 h-10 text-white drop-shadow-sm relative z-10" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2.5}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-                </svg>
-              </div>
-              <h2 className="text-4xl font-black text-white mb-5 tracking-tight drop-shadow-sm">
-                欢迎来到Luna口语
-              </h2>
-              <p className="text-white/90 text-lg leading-relaxed mb-10 font-medium">
-                输入手机号即可登录，新用户将自动注册。开启孩子的英语口语学习之旅吧！
-              </p>
-
-              <div className="p-6 bg-white/10 backdrop-blur-md rounded-[24px] border border-white/20 shadow-lg relative overflow-hidden">
-                <div className="absolute top-0 right-0 w-24 h-24 bg-gradient-to-bl from-white/10 to-transparent rounded-bl-[100px] pointer-events-none" />
-                <div className="flex items-center gap-3 mb-3 relative z-10">
-                  <div className="bg-[#A7F3D0]/20 p-2 rounded-xl text-[#A7F3D0] backdrop-blur-sm border border-[#A7F3D0]/30 shadow-sm">
-                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2.5}>
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
-                    </svg>
-                  </div>
-                  <span className="font-bold text-white tracking-wide">安全验证登录</span>
-                </div>
-                <p className="text-sm text-white/80 font-medium relative z-10 leading-relaxed">
-                  我们使用手机验证码进行身份验证，免去记忆密码的烦恼，全面保护您的账号与隐私安全。
-                </p>
-              </div>
-            </div>
-
-            {/* 右侧表单 */}
-            <div className="flex-1">
+          <div className="w-full max-w-[480px]">
               <div className="bg-white/95 backdrop-blur-2xl rounded-[40px] p-10 shadow-[0_32px_64px_-16px_rgba(0,0,0,0.2)] border border-white relative overflow-hidden">
                 <div className="absolute inset-0 bg-gradient-to-br from-white/60 via-transparent to-transparent pointer-events-none" />
 
@@ -178,20 +145,9 @@ export function LoginPage({ onBack, onSuccess }: LoginPageProps) {
                     </div>
                   </div>
 
-                  {/* 第三方登录 */}
-                  <div className="mt-10 pt-8 border-t border-[#E2E8F0]">
-                    <p className="text-xs font-bold text-[#94A3B8] text-center mb-5 tracking-widest uppercase">其他登录方式</p>
-                    <div className="flex justify-center">
-                      <button type="button" className="w-[56px] h-[56px] rounded-full bg-[#00C300] flex items-center justify-center hover:-translate-y-1 hover:shadow-[0_12px_24px_-8px_rgba(0,195,0,0.5)] transition-all duration-300 shadow-md">
-                        <svg className="w-7 h-7 text-white" viewBox="0 0 24 24" fill="currentColor">
-                          <path d="M8.691 2.188C3.891 2.188 0 5.476 0 9.53c0 2.212 1.17 4.203 3.002 5.55a.59.59 0 01.213.665l-.39 1.48c-.019.07-.048.141-.048.213 0 .163.13.295.29.295a.32.32 0 00.165-.054l1.9-1.106a.92.92 0 01.443-.127.87.87 0 01.247.036c.84.234 1.75.362 2.698.362.147 0 .292-.005.437-.012-.109-.39-.167-.798-.167-1.22 0-3.51 3.549-6.352 7.923-6.352.145 0 .288.004.431.011C16.498 5.155 12.883 2.188 8.691 2.188zM5.785 7.22a1.11 1.11 0 011.11 1.11 1.11 1.11 0 01-1.11 1.11 1.11 1.11 0 01-1.11-1.11 1.11 1.11 0 011.11-1.11zm5.813 0a1.11 1.11 0 011.11 1.11 1.11 1.11 0 01-1.11 1.11 1.11 1.11 0 01-1.11-1.11 1.11 1.11 0 011.11-1.11zm3.715 2.84c-3.882 0-7.03 2.561-7.03 5.72 0 3.16 3.148 5.72 7.03 5.72.792 0 1.554-.1 2.262-.298a.72.72 0 01.206-.03.78.78 0 01.371.107l1.444.853a.27.27 0 00.137.046.24.24 0 00.241-.246c0-.06-.024-.119-.04-.178l-.294-1.116a.5.5 0 01.177-.557c1.527-1.124 2.526-2.79 2.526-4.641 0-3.159-3.148-5.72-7.03-5.72zm-2.21 3.267a.93.93 0 01.93.93.93.93 0 01-.93.93.93.93 0 01-.93-.93.93.93 0 01.93-.93zm4.42 0a.93.93 0 01.93.93.93.93 0 01-.93.93.93.93 0 01-.93-.93.93.93 0 01.93-.93z" />
-                        </svg>
-                      </button>
-                    </div>
-                  </div>
+
                 </div>
               </div>
-            </div>
           </div>
         </div>
 

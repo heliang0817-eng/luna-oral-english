@@ -5,7 +5,8 @@ export type PageType =
   | "login"          // 登录注册页
   | "test-intro"     // 定级测试引导页
   | "test"           // 基础信息收集页
-  | "course-map"     // 课程地图/学习首页
+  | "level"          // 级别页
+  | "level-select"   // 级别选择页
   | "profile"        // 个人中心页
   | "study-manage"   // 学习管理页
   | "study-settings" // 学习设置页
@@ -14,6 +15,9 @@ export type PageType =
   | "manage-records" // 管理记录页
   | "add-advisor"    // 添加学习顾问页
   | "pre-study"      // 学前准备页
+  | "edit-profile"   // 编辑资料页
+  | "settings"       // 设置页
+  | "account-manage" // 账户管理页
 
 export interface Student {
   id: string

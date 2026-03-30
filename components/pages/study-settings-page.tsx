@@ -94,7 +94,7 @@ export function StudySettingsPage({ onBack, onLeaveRequest, onStudyPlan }: Study
                   <span className="text-[16px] font-bold text-[#1A1A2E]">设置学习计划</span>
                   <span className="text-[11px] font-bold text-[#4F46E5] bg-[#EEF2FF] px-2 py-0.5 rounded-full border border-[#4F46E5]/15">不限次数 · 次周生效</span>
                 </div>
-                <span className="text-[12px] font-medium text-[#8B8BA0]">调整每周课程解锁时间，合理安排学习节奏</span>
+                <span className="text-[12px] font-medium text-[#8B8BA0]">购买后下周起每周解锁 2 节，可调整每周解锁时间</span>
               </div>
               <ChevronRight className="w-[18px] h-[18px] text-[#C5C5D2] flex-shrink-0" strokeWidth={2} />
             </button>

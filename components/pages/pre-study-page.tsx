@@ -22,8 +22,8 @@ interface PrepTask {
 
 const tasks: PrepTask[] = [
   { id: "advisor", step: 1, title: "添加学习顾问", desc: "添加专属顾问，获取 1 对 1 答疑服务" },
-  { id: "profile", step: 2, title: "建立学习档案", desc: "完善基本信息，定制专属学习方案" },
-  { id: "reminder", step: 3, title: "设置课程提醒", desc: "合理安排每周课程解锁时间" },
+  { id: "profile", step: 2, title: "建立学习档案", desc: "回答几个小问题，让我们更了解小朋友" },
+  { id: "reminder", step: 3, title: "预约学习时间", desc: "分别选择每周两节内容的学习时间" },
   { id: "name", step: 4, title: "填写学生英文名", desc: "课堂互动中老师会用英文名称呼" },
   { id: "device", step: 5, title: "检测学习设备", desc: "确保设备满足上课要求" },
 ]
@@ -239,9 +239,9 @@ export function PreStudyPage({ onBack, onAddAdvisor, onStudyPlan, advisorDone = 
 
                   {/* 右侧状态 */}
                   {done ? (
-                    <span className="text-[10px] font-bold px-2.5 py-1 rounded-full flex-shrink-0 border" style={{ backgroundColor: `${p.main}10`, color: p.main, borderColor: `${p.main}25` }}>
-                      已完成
-                    </span>
+                    <div className="w-[28px] h-[28px] rounded-full flex items-center justify-center flex-shrink-0" style={{ backgroundColor: "#34D399" }}>
+                      <svg className="w-[16px] h-[16px] text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12" /></svg>
+                    </div>
                   ) : (
                     <div className="w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0 transition-all" style={{ backgroundColor: p.light }}>
                       <svg className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" style={{ color: p.main }} fill="none" stroke="currentColor" strokeWidth={2.5} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" /></svg>

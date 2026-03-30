@@ -58,7 +58,7 @@ export function StudyManagePage({ onBack, onManage, onRecords }: StudyManagePage
                 </div>
                 <div className="flex-1 flex flex-col gap-1">
                   <span className="text-[20px] font-black text-[#1A1A2E]">Level 2 · 初级进阶</span>
-                  <span className="text-[13px] font-medium text-[#8B8BA0]">共 {totalWeeks} 周 · {totalLessons} 节课程</span>
+                  <span className="text-[13px] font-medium text-[#8B8BA0]">共 {totalWeeks} 周 · {totalLessons} 节课程 · 每周解锁 2 节</span>
                 </div>
                 <button
                   type="button"
@@ -134,6 +134,19 @@ export function StudyManagePage({ onBack, onManage, onRecords }: StudyManagePage
                     </div>
                   )
                 })}
+              </div>
+            </div>
+
+            {/* 解锁规则说明 */}
+            <div className="bg-[#FFF7ED] rounded-[16px] shadow-[0_2px_12px_-2px_rgba(0,0,0,0.06)] p-5 border border-[#FFEDD5]">
+              <div className="flex items-start gap-3">
+                <div className="w-[36px] h-[36px] rounded-[10px] bg-[#FFEDD5] flex items-center justify-center shrink-0 mt-0.5">
+                  <svg className="w-[18px] h-[18px] text-[#F97316]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10" /><path d="M12 16v-4" /><path d="M12 8h.01" /></svg>
+                </div>
+                <div className="flex flex-col gap-1">
+                  <span className="text-[14px] font-bold text-[#C2410C]">课程解锁规则</span>
+                  <span className="text-[13px] text-[#9A3412] leading-relaxed">购买课程后，将于<strong>下周</strong>开始每周解锁 2 节新课程。每周的解锁时间可在「设置学习计划」中自定义调整。</span>
+                </div>
               </div>
             </div>
 

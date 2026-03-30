@@ -138,9 +138,9 @@ export function LockedContentModal({
           </svg>
         </div>
         <h3 className="text-2xl font-bold text-[#372822] mb-2">内容未解锁</h3>
-        <p className="text-[#90857f] mb-2">请先完成前面的课程</p>
+        <p className="text-[#90857f] mb-2">课程将按学习计划每周自动解锁</p>
         <p className="text-sm text-[#90857f] mb-8">
-          完成当前关卡后，即可解锁「{contentName}」
+          「{contentName}」将在对应周自动解锁，购买课程后下周起每周解锁 2 节新课程。
         </p>
         <button 
           type="button"

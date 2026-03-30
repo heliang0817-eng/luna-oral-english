@@ -6,9 +6,11 @@ import { TabletLayout } from "@/components/tablet-layout"
 interface ProfilePageProps {
   onBack: () => void
   onViewStudyManage: () => void
+  onEditProfile?: () => void
+  onSettings?: () => void
 }
 
-export function ProfilePage({ onBack, onViewStudyManage }: ProfilePageProps) {
+export function ProfilePage({ onBack, onViewStudyManage, onEditProfile, onSettings }: ProfilePageProps) {
   return (
     <TabletLayout noBg>
       <div className="absolute inset-0 overflow-hidden" style={{ background: "linear-gradient(160deg, #B8B0E6 0%, #C5BEF0 25%, #D0C9F5 50%, #CBBEF2 75%, #D5CFF8 100%)" }} />
@@ -61,7 +63,7 @@ export function ProfilePage({ onBack, onViewStudyManage }: ProfilePageProps) {
               <div className="flex flex-col gap-1">
                 <div className="flex items-center gap-2">
                   <span className="text-[30px] font-black text-[#1A1A2E] tracking-tight leading-none">Lucky</span>
-                  <button type="button" className="text-[#6B7BFF] hover:text-[#5563E8] transition-colors active:scale-90 p-0.5">
+                  <button type="button" onClick={onEditProfile} className="text-[#6B7BFF] hover:text-[#5563E8] transition-colors active:scale-90 p-0.5">
                     <svg className="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
                   </button>
                 </div>
@@ -76,30 +78,26 @@ export function ProfilePage({ onBack, onViewStudyManage }: ProfilePageProps) {
             </div>
 
             {/* 学习数据 */}
-            <div className="w-full flex gap-3 mb-4">
-              <div className="flex-1 bg-white rounded-[16px] shadow-[0_2px_12px_-2px_rgba(0,0,0,0.06)] px-5 py-4 flex items-center gap-3.5">
-                <div className="w-[42px] h-[42px] rounded-[12px] bg-[#EEF2FF] flex items-center justify-center flex-shrink-0">
-                  <svg className="w-[22px] h-[22px]" viewBox="0 0 24 24" fill="none" stroke="#4F46E5" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+            <div className="w-full flex gap-4 mb-5">
+              <div className="flex-1 bg-white rounded-[20px] shadow-[0_4px_16px_-4px_rgba(0,0,0,0.08)] px-6 py-5 flex flex-col items-center justify-center text-center">
+                <div className="w-[52px] h-[52px] rounded-[16px] bg-[#EEF2FF] flex items-center justify-center mb-3">
+                  <svg className="w-[26px] h-[26px]" viewBox="0 0 24 24" fill="none" stroke="#4F46E5" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
                 </div>
-                <div className="flex flex-col">
-                  <div className="flex items-baseline gap-1">
-                    <span className="text-[22px] font-black text-[#1A1A2E] leading-none">12</span>
-                    <span className="text-[12px] font-bold text-[#8B8BA0]">节</span>
-                  </div>
-                  <span className="text-[12px] font-medium text-[#8B8BA0] mt-1">累计学习课程</span>
+                <div className="flex items-baseline gap-1 mb-1">
+                  <span className="text-[32px] font-black text-[#4F46E5] leading-none">12</span>
+                  <span className="text-[14px] font-bold text-[#4F46E5]/60">节</span>
                 </div>
+                <span className="text-[13px] font-semibold text-[#8B8BA0]">累计学习课程</span>
               </div>
-              <div className="flex-1 bg-white rounded-[16px] shadow-[0_2px_12px_-2px_rgba(0,0,0,0.06)] px-5 py-4 flex items-center gap-3.5">
-                <div className="w-[42px] h-[42px] rounded-[12px] bg-[#FFF5F0] flex items-center justify-center flex-shrink-0">
-                  <svg className="w-[22px] h-[22px]" viewBox="0 0 24 24" fill="none" stroke="#F97316" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M12 18.5a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13Z"/><path d="M12 12v-2"/><path d="M12 8h.01"/><path d="M8.5 2.5 6 5"/><path d="M15.5 2.5 18 5"/><path d="M12 2v2"/></svg>
+              <div className="flex-1 bg-white rounded-[20px] shadow-[0_4px_16px_-4px_rgba(0,0,0,0.08)] px-6 py-5 flex flex-col items-center justify-center text-center">
+                <div className="w-[52px] h-[52px] rounded-[16px] bg-[#FFF5F0] flex items-center justify-center mb-3">
+                  <svg className="w-[26px] h-[26px]" viewBox="0 0 24 24" fill="none" stroke="#F97316" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M12 18.5a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13Z"/><path d="M12 12v-2"/><path d="M12 8h.01"/><path d="M8.5 2.5 6 5"/><path d="M15.5 2.5 18 5"/><path d="M12 2v2"/></svg>
                 </div>
-                <div className="flex flex-col">
-                  <div className="flex items-baseline gap-1">
-                    <span className="text-[22px] font-black text-[#1A1A2E] leading-none">328</span>
-                    <span className="text-[12px] font-bold text-[#8B8BA0]">次</span>
-                  </div>
-                  <span className="text-[12px] font-medium text-[#8B8BA0] mt-1">累计开口次数</span>
+                <div className="flex items-baseline gap-1 mb-1">
+                  <span className="text-[32px] font-black text-[#F97316] leading-none">328</span>
+                  <span className="text-[14px] font-bold text-[#F97316]/60">次</span>
                 </div>
+                <span className="text-[13px] font-semibold text-[#8B8BA0]">累计开口次数</span>
               </div>
             </div>
 
@@ -128,14 +126,9 @@ export function ProfilePage({ onBack, onViewStudyManage }: ProfilePageProps) {
                 onClick={() => {}}
               />
               <MenuItem
-                icon={<svg className="w-[22px] h-[22px] text-[#4F46E5]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M7 3v18"/><path d="M3 7h4"/><path d="M3 11h4"/><path d="M3 15h4"/><path d="M3 19h4"/></svg>}
-                label="资质证照"
-                onClick={() => {}}
-              />
-              <MenuItem
                 icon={<svg className="w-[22px] h-[22px] text-[#4F46E5]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>}
                 label="设置"
-                onClick={() => {}}
+                onClick={() => onSettings?.()}
               />
             </div>
 

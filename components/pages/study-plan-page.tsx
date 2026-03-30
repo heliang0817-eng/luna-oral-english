@@ -51,7 +51,7 @@ export function StudyPlanPage({ onBack }: StudyPlanPageProps) {
             <div className="bg-[#EEF2FF] rounded-[14px] px-5 py-4 flex items-start gap-3">
               <svg className="w-[20px] h-[20px] text-[#4F46E5] flex-shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
               <span className="text-[13px] font-medium text-[#4F46E5] leading-relaxed">
-                每周解锁 <strong>2 节</strong> 课程，请为每节课选择解锁的星期。第二节课不能早于第一节课。<strong>修改后次周生效。</strong>
+                购买课程后下周起，每周解锁 <strong>2 节</strong> 课程。请为每节课选择解锁的星期，第二节课不能早于第一节课。<strong>修改后次周生效。</strong>
               </span>
             </div>
 

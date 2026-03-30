@@ -53,7 +53,8 @@ export function TestIntroPage({ onBack, onStartTest, onSkip }: TestIntroPageProp
             <p className="text-[20px] font-bold text-[#1A1A2E] leading-relaxed relative z-10">
               检测到一位聪明的访客！<br />
               我是你的 <span className="text-[#7C3AED] font-extrabold">Luna老师</span>，<br />
-              开始学习之前，先来回答几个问题吧！
+              开始学习之前，先来回答几个问题吧！<br />
+              让我更加了解你
             </p>
           </div>
 
