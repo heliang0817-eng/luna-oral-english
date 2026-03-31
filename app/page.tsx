@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useRef, useCallback } from "react"
+import { useState, useRef, useCallback, useEffect } from "react"
 import { SplashPage } from "@/components/pages/splash-page"
 import { HomePage } from "@/components/pages/home-page"
 import { LoginPage } from "@/components/pages/login-page"
@@ -19,7 +19,14 @@ import { SettingsPage } from "@/components/pages/settings-page"
 import { AccountManagePage } from "@/components/pages/account-manage-page"
 import { LevelPage } from "@/components/pages/level-page"
 import { LevelSelectPage } from "@/components/pages/level-select-page"
-import { PageType, Student, demoStudents } from "@/lib/demo-state"
+import { PageType, Student, demoStudents, ALL_PAGES } from "@/lib/demo-state"
+
+function getPageFromHash(): PageType {
+  if (typeof window === "undefined") return "splash"
+  const hash = window.location.hash.replace("#", "")
+  if (hash && ALL_PAGES.includes(hash as PageType)) return hash as PageType
+  return "splash"
+}
 
 export default function App() {
   const [currentPage, setCurrentPage] = useState<PageType>("splash")
@@ -28,6 +35,20 @@ export default function App() {
   const [showGuide, setShowGuide] = useState(true)
   const [hasCollectedInfo, setHasCollectedInfo] = useState(false)
   const [scrollToUnit, setScrollToUnit] = useState<number | null>(null)
+
+  useEffect(() => {
+    const initial = getPageFromHash()
+    if (initial !== "splash") {
+      setCurrentPage(initial)
+    }
+
+    const onHashChange = () => {
+      const page = getPageFromHash()
+      setCurrentPage(page)
+    }
+    window.addEventListener("hashchange", onHashChange)
+    return () => window.removeEventListener("hashchange", onHashChange)
+  }, [])
   
   // 导航面板拖拽状态
   const [panelPosition, setPanelPosition] = useState({ x: 16, y: 16 })
@@ -58,6 +79,7 @@ export default function App() {
   const navigateTo = (page: PageType) => {
     if (page !== "home") setScrollToUnit(null)
     setCurrentPage(page)
+    window.location.hash = page
   }
   
   const handleLoginSuccess = () => {
