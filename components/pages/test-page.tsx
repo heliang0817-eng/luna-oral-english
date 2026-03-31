@@ -26,6 +26,9 @@ export function TestPage({ onBack, onComplete }: TestPageProps) {
     const newAnswers = [...selectedAnswers]
     newAnswers[currentQuestion] = answerIndex
     setSelectedAnswers(newAnswers)
+    if (currentQuestion < demoTestQuestions.length - 1) {
+      setTimeout(() => setCurrentQuestion(currentQuestion + 1), 350)
+    }
   }
 
   const handleNext = () => {

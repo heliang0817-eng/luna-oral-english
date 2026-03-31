@@ -59,7 +59,7 @@ interface CardGroup {
  */
 const cardGroups: CardGroup[] = [
   {
-    label: "L2 · 家长准备课",
+    label: "L2 · 学前准备",
     cards: [
       { id: 0, type: "prep", title: "家长准备课", subtitle: "完成设备检测和学习环境设置" },
       { id: 1, type: "advisor", title: "添加学习顾问", subtitle: "专属顾问为你答疑解惑" },
