@@ -59,7 +59,7 @@ export function PreStudyPage({ onBack, onAddAdvisor, onStudyPlan, advisorDone = 
   const markDone = (id: TaskId) => setCompletedIds(prev => new Set(prev).add(id))
 
   const handleTaskClick = (task: PrepTask) => {
-    if (completedIds.has(task.id) && task.id !== "profile" && task.id !== "device") return
+    if (completedIds.has(task.id) && task.id !== "profile") return
     switch (task.id) {
       case "advisor": onAddAdvisor(); break
       case "profile": setShowProfileModal(true); break
