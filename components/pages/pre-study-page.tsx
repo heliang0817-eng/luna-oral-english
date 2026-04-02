@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState } from "react"
 import { TabletLayout } from "@/components/tablet-layout"
 
 interface PreStudyPageProps {
@@ -11,7 +11,7 @@ interface PreStudyPageProps {
   profileDone?: boolean
 }
 
-type TaskId = "advisor" | "profile" | "reminder" | "name" | "device"
+type TaskId = "advisor" | "profile" | "name"
 
 interface PrepTask {
   id: TaskId
@@ -23,17 +23,13 @@ interface PrepTask {
 const tasks: PrepTask[] = [
   { id: "advisor", step: 1, title: "添加学习顾问", desc: "添加专属顾问，获取 1 对 1 答疑服务" },
   { id: "profile", step: 2, title: "建立学习档案", desc: "回答几个小问题，让我们更了解小朋友" },
-  { id: "reminder", step: 3, title: "预约学习时间", desc: "分别选择每周两节内容的学习时间" },
-  { id: "name", step: 4, title: "填写学生英文名", desc: "课堂互动中老师会用英文名称呼" },
-  { id: "device", step: 5, title: "检测学习设备", desc: "确保设备满足上课要求" },
+  { id: "name", step: 3, title: "填写学生英文名", desc: "课堂互动中老师会用英文名称呼" },
 ]
 
 const palette: Record<TaskId, { main: string; light: string; glow: string }> = {
   advisor: { main: "#3B82F6", light: "#EFF6FF", glow: "rgba(59,130,246,0.15)" },
   profile: { main: "#7C3AED", light: "#F5F3FF", glow: "rgba(124,58,237,0.15)" },
-  reminder: { main: "#F59E0B", light: "#FFFBEB", glow: "rgba(245,158,11,0.15)" },
   name: { main: "#EC4899", light: "#FDF2F8", glow: "rgba(236,72,153,0.15)" },
-  device: { main: "#10B981", light: "#ECFDF5", glow: "rgba(16,185,129,0.15)" },
 }
 
 function TaskIcon({ id }: { id: TaskId }) {
@@ -42,12 +38,8 @@ function TaskIcon({ id }: { id: TaskId }) {
       return (<svg className="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><line x1="19" y1="8" x2="19" y2="14" /><line x1="22" y1="11" x2="16" y2="11" /></svg>)
     case "profile":
       return (<svg className="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z" /><path d="M14 2v6h6" /><path d="M16 13H8" /><path d="M16 17H8" /><path d="M10 9H8" /></svg>)
-    case "reminder":
-      return (<svg className="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10" /><polyline points="12 6 12 12 16 14" /></svg>)
     case "name":
       return (<svg className="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d="M12 20h9" /><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z" /></svg>)
-    case "device":
-      return (<svg className="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="3" width="20" height="14" rx="2" /><line x1="8" y1="21" x2="16" y2="21" /><line x1="12" y1="17" x2="12" y2="21" /></svg>)
   }
 }
 
@@ -63,10 +55,6 @@ export function PreStudyPage({ onBack, onAddAdvisor, onStudyPlan, advisorDone = 
   const [showNameModal, setShowNameModal] = useState(false)
   const [englishName, setEnglishName] = useState("")
   const [savedName, setSavedName] = useState("")
-  const [showDeviceModal, setShowDeviceModal] = useState(false)
-  const [deviceChecking, setDeviceChecking] = useState(false)
-  const [deviceResult, setDeviceResult] = useState<null | { os: string; model: string; pass: boolean }>(null)
-  const [simulateFail, setSimulateFail] = useState(false)
 
   const markDone = (id: TaskId) => setCompletedIds(prev => new Set(prev).add(id))
 
@@ -75,42 +63,9 @@ export function PreStudyPage({ onBack, onAddAdvisor, onStudyPlan, advisorDone = 
     switch (task.id) {
       case "advisor": onAddAdvisor(); break
       case "profile": setShowProfileModal(true); break
-      case "reminder": onStudyPlan(); break
       case "name": setShowNameModal(true); break
-      case "device":
-        setShowDeviceModal(true)
-        setDeviceChecking(true)
-        setDeviceResult(null)
-        break
     }
   }
-
-  useEffect(() => {
-    if (!deviceChecking) return
-    const timer = setTimeout(() => {
-      setDeviceChecking(false)
-      const ua = navigator.userAgent
-      let os = "未知系统"
-      let model = "未知设备"
-      if (/Mac OS X/.test(ua)) {
-        const ver = ua.match(/Mac OS X ([\d_.]+)/)
-        os = `macOS ${ver ? ver[1].replace(/_/g, ".") : ""}`
-        model = /MacBook/.test(ua) ? "MacBook" : "Mac"
-      } else if (/Windows/.test(ua)) {
-        const ver = ua.match(/Windows NT ([\d.]+)/)
-        os = `Windows ${ver ? ver[1] : ""}`
-        model = "PC"
-      } else if (/iPad/.test(ua)) {
-        os = "iPadOS"; model = "iPad"
-      } else if (/iPhone/.test(ua)) {
-        os = "iOS"; model = "iPhone"
-      } else if (/Android/.test(ua)) {
-        os = "Android"; model = "Android 设备"
-      }
-      setDeviceResult({ os, model, pass: !simulateFail })
-    }, 2200)
-    return () => clearTimeout(timer)
-  }, [deviceChecking, simulateFail])
 
   const doneCount = completedIds.size
   const totalCount = tasks.length
@@ -142,52 +97,40 @@ export function PreStudyPage({ onBack, onAddAdvisor, onStudyPlan, advisorDone = 
 
         {/* 主体 */}
         <div className="flex-1 flex px-8 pb-4 gap-5 min-h-0">
-          {/* 左侧 — 视觉面板 */}
+          {/* 左侧插画 */}
           <div className="w-[36%] flex flex-col gap-3">
             <div className="flex-1 bg-white/80 backdrop-blur-2xl rounded-[24px] border border-white/70 shadow-[0_12px_32px_-8px_rgba(124,58,237,0.1)] flex flex-col items-center justify-center px-5 py-4 relative overflow-hidden">
               <div className="absolute inset-0 bg-gradient-to-b from-white/50 via-transparent to-[#F5F3FF]/30 pointer-events-none" />
-
-              <div className="relative z-10 flex flex-col items-center w-full">
-                {/* 步骤缩略 */}
-                <div className="flex flex-col gap-2 w-full mb-4">
-                  {tasks.map((t, i) => {
-                    const done = completedIds.has(t.id)
-                    const p = palette[t.id]
-                    return (
-                      <div key={t.id} className="flex items-center gap-2.5">
-                        <div className="w-[24px] h-[24px] rounded-[7px] flex items-center justify-center flex-shrink-0 transition-all duration-500" style={{ backgroundColor: done ? p.main : p.light, color: done ? "white" : p.main }}>
-                          {done ? (
-                            <svg className="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={3.5} strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12" /></svg>
-                          ) : (
-                            <span className="text-[10px] font-black">{i + 1}</span>
-                          )}
-                        </div>
-                        <div className={`flex-1 h-[3px] rounded-full transition-all duration-700 ${done ? "" : "bg-[#E2E8F0]"}`} style={done ? { background: `linear-gradient(90deg, ${p.main}, ${p.main}80)` } : undefined} />
-                      </div>
-                    )
-                  })}
-                </div>
-
-                {/* 进度环 */}
-                <div className="relative w-[80px] h-[80px] mb-3">
-                  <svg className="w-full h-full -rotate-90" viewBox="0 0 80 80">
-                    <circle cx="40" cy="40" r="33" fill="none" stroke="#EDE9FE" strokeWidth="7" />
-                    <circle cx="40" cy="40" r="33" fill="none" stroke={allDone ? "#34D399" : "#7C3AED"} strokeWidth="7" strokeDasharray={`${(doneCount / totalCount) * 207.3} 207.3`} strokeLinecap="round" className="transition-all duration-700 ease-[cubic-bezier(0.16,1,0.3,1)]" />
-                  </svg>
-                  <div className="absolute inset-0 flex flex-col items-center justify-center">
-                    <span className="text-[20px] font-black text-[#1A1A2E] leading-none">{Math.round((doneCount / totalCount) * 100)}%</span>
-                  </div>
-                </div>
-
-                <h2 className="text-[15px] font-black text-[#1A1A2E] mb-0.5 text-center">
+              <div className="relative z-10 flex flex-col items-center">
+                <svg viewBox="0 0 200 200" className="w-[160px] h-[160px] mb-4">
+                  <circle cx="100" cy="100" r="80" fill="#EDE9FE" />
+                  <circle cx="100" cy="80" r="35" fill="#FFB347" />
+                  <circle cx="100" cy="80" r="28" fill="#FFE0BD" />
+                  <circle cx="88" cy="76" r="4" fill="#333" />
+                  <circle cx="112" cy="76" r="4" fill="#333" />
+                  <circle cx="87" cy="74" r="1.2" fill="white" />
+                  <circle cx="111" cy="74" r="1.2" fill="white" />
+                  <path d="M92 88 Q100 94 108 88" stroke="#333" strokeWidth="2.5" fill="none" strokeLinecap="round" />
+                  <ellipse cx="100" cy="85" rx="5" ry="3.5" fill="#F4A09A" opacity="0.6" />
+                  <ellipse cx="100" cy="140" rx="32" ry="22" fill="#7C3AED" />
+                  <rect x="82" y="125" width="36" height="30" rx="10" fill="#7C3AED" />
+                  <rect x="90" y="132" width="20" height="3" rx="1.5" fill="white" opacity="0.7" />
+                  <rect x="90" y="138" width="14" height="3" rx="1.5" fill="white" opacity="0.5" />
+                  <circle cx="145" cy="55" r="12" fill="#34D399" opacity="0.8" />
+                  <path d="M140 55 L143 58 L150 51" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+                  <circle cx="55" cy="60" r="10" fill="#F59E0B" opacity="0.7" />
+                  <path d="M55 54 L55 62 M51 58 L59 58" stroke="white" strokeWidth="2" strokeLinecap="round" />
+                  <circle cx="150" cy="140" r="8" fill="#EC4899" opacity="0.6" />
+                  <circle cx="50" cy="135" r="6" fill="#3B82F6" opacity="0.5" />
+                </svg>
+                <h2 className="text-[16px] font-black text-[#1A1A2E] mb-1 text-center">
                   {allDone ? "准备就绪 🎉" : "学前准备清单"}
                 </h2>
-                <p className="text-[10px] text-[#8B8BA0] font-medium text-center leading-relaxed">
-                  {allDone ? "全部完成，可以正式开始了" : "完成所有事项后开启学习"}
+                <p className="text-[11px] text-[#8B8BA0] font-medium text-center leading-relaxed">
+                  {allDone ? "全部完成，可以正式开始了" : "完成以下事项，开启学习之旅"}
                 </p>
               </div>
             </div>
-
             {allDone && (
               <button type="button" onClick={onBack} className="w-full h-[42px] rounded-[12px] bg-gradient-to-r from-[#7C3AED] to-[#6D28D9] text-white text-[13px] font-bold shadow-[0_8px_24px_-6px_rgba(124,58,237,0.4)] active:scale-[0.98] transition-all duration-300">
                 开始学习 →
@@ -195,7 +138,7 @@ export function PreStudyPage({ onBack, onAddAdvisor, onStudyPlan, advisorDone = 
             )}
           </div>
 
-          {/* 右侧 — 任务列表 */}
+          {/* 右侧任务列表 */}
           <div className="flex-1 flex flex-col gap-2">
             {tasks.map((task) => {
               const done = completedIds.has(task.id)
@@ -333,104 +276,6 @@ export function PreStudyPage({ onBack, onAddAdvisor, onStudyPlan, advisorDone = 
         </div>
       )}
 
-      {/* ===== 设备检测弹窗 ===== */}
-      {showDeviceModal && (
-        <div className="absolute inset-0 z-50 flex items-center justify-center">
-          <div className="absolute inset-0 bg-black/25 backdrop-blur-sm" onClick={() => { if (!deviceChecking) setShowDeviceModal(false) }} />
-          <div className="relative w-[85%] max-w-[420px] bg-white rounded-[24px] shadow-[0_32px_64px_-16px_rgba(0,0,0,0.25)] overflow-hidden">
-            <div className={`absolute top-0 left-0 right-0 h-[4px] ${deviceResult ? (deviceResult.pass ? "bg-gradient-to-r from-[#10B981] to-[#34D399]" : "bg-gradient-to-r from-[#EF4444] to-[#F87171]") : "bg-gradient-to-r from-[#7C3AED] to-[#A78BFA]"}`} />
-            <div className="px-7 pt-8 pb-6 flex flex-col items-center">
-              {deviceChecking ? (
-                <>
-                  <div className="relative w-[72px] h-[72px] mb-5">
-                    <div className="absolute inset-0 rounded-full border-[4px] border-[#EDE9FE]" />
-                    <div className="absolute inset-0 rounded-full border-[4px] border-transparent border-t-[#7C3AED] animate-spin" />
-                    <div className="absolute inset-0 flex items-center justify-center">
-                      <svg className="w-6 h-6 text-[#7C3AED]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="3" width="20" height="14" rx="2" /><line x1="8" y1="21" x2="16" y2="21" /><line x1="12" y1="17" x2="12" y2="21" /></svg>
-                    </div>
-                  </div>
-                  <h3 className="text-[17px] font-black text-[#1A1A2E] mb-1.5">正在检测设备…</h3>
-                  <p className="text-[13px] text-[#8B8BA0] mb-3">正在检查设备兼容性，请稍候</p>
-                  <div className="w-full h-[3px] bg-[#EDE9FE] rounded-full overflow-hidden">
-                    <div className="h-full bg-[#7C3AED] rounded-full animate-[shimmer_1.5s_ease-in-out_infinite]" style={{ width: "60%", animation: "pulse 1.5s ease-in-out infinite" }} />
-                  </div>
-                </>
-              ) : deviceResult ? (
-                <>
-                  <div className={`w-[56px] h-[56px] rounded-[16px] flex items-center justify-center mb-4 ${deviceResult.pass ? "bg-[#D1FAE5]" : "bg-[#FEE2E2]"}`}>
-                    {deviceResult.pass ? (
-                      <svg className="w-7 h-7 text-[#10B981]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12" /></svg>
-                    ) : (
-                      <svg className="w-7 h-7 text-[#EF4444]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" /><line x1="12" y1="9" x2="12" y2="13" /><line x1="12" y1="17" x2="12.01" y2="17" /></svg>
-                    )}
-                  </div>
-                  <h3 className={`text-[17px] font-black mb-3 ${deviceResult.pass ? "text-[#065F46]" : "text-[#991B1B]"}`}>
-                    {deviceResult.pass ? "设备检测通过" : "设备检测未通过"}
-                  </h3>
-
-                  <div className="w-full bg-[#F8FAFC] rounded-[14px] px-5 py-4 mb-4 space-y-3">
-                    <div className="flex items-center justify-between">
-                      <span className="text-[12px] text-[#8B8BA0] font-medium">系统版本</span>
-                      <span className="text-[13px] text-[#1A1A2E] font-bold">{deviceResult.os}</span>
-                    </div>
-                    <div className="h-[1px] bg-[#E2E8F0]" />
-                    <div className="flex items-center justify-between">
-                      <span className="text-[12px] text-[#8B8BA0] font-medium">设备型号</span>
-                      <span className="text-[13px] text-[#1A1A2E] font-bold">{deviceResult.model}</span>
-                    </div>
-                    <div className="h-[1px] bg-[#E2E8F0]" />
-                    <div className="flex items-center justify-between">
-                      <span className="text-[12px] text-[#8B8BA0] font-medium">检测结果</span>
-                      <span className={`text-[12px] font-bold px-2.5 py-0.5 rounded-full ${deviceResult.pass ? "bg-[#D1FAE5] text-[#065F46]" : "bg-[#FEE2E2] text-[#991B1B]"}`}>
-                        {deviceResult.pass ? "通过" : "未通过"}
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className={`w-full rounded-[14px] px-5 py-3.5 mb-5 ${deviceResult.pass ? "bg-[#ECFDF5] border border-[#D1FAE5]" : "bg-[#FEF2F2] border border-[#FECACA]"}`}>
-                    <p className={`text-[12px] font-bold text-center leading-relaxed ${deviceResult.pass ? "text-[#065F46]" : "text-[#991B1B]"}`}>
-                      {deviceResult.pass
-                        ? "当前设备符合「Luna口语」学习使用要求"
-                        : "为保证上课体验，建议更换设备"}
-                    </p>
-                    {!deviceResult.pass && (
-                      <p className="text-[11px] text-[#DC2626]/70 text-center mt-1.5">建议使用 iPad / Mac / Windows 电脑访问</p>
-                    )}
-                  </div>
-
-                  <div className="flex gap-3 w-full">
-                    {!deviceResult.pass && (
-                      <button
-                        type="button"
-                        onClick={() => { setDeviceChecking(true); setDeviceResult(null); setSimulateFail(false) }}
-                        className="flex-1 h-[44px] rounded-[12px] bg-[#F1F5F9] text-[#475569] text-[13px] font-bold active:scale-[0.97] transition-all"
-                      >
-                        重新检测
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => { markDone("device"); setShowDeviceModal(false) }}
-                      className={`flex-1 h-[44px] rounded-[12px] text-white text-[13px] font-bold active:scale-[0.97] transition-all ${deviceResult.pass ? "bg-[#10B981] shadow-[0_4px_12px_-3px_rgba(16,185,129,0.35)]" : "bg-[#7C3AED] shadow-[0_4px_12px_-3px_rgba(124,58,237,0.35)]"}`}
-                    >
-                      {deviceResult.pass ? "完成 ✓" : "我知道了"}
-                    </button>
-                  </div>
-
-                  {/* 模拟切换（仅供演示） */}
-                  <button
-                    type="button"
-                    onClick={() => { setSimulateFail(!simulateFail); setDeviceChecking(true); setDeviceResult(null) }}
-                    className="mt-4 text-[11px] text-[#94A3B8] hover:text-[#7C3AED] transition-colors underline underline-offset-2"
-                  >
-                    {simulateFail ? "切换为：检测通过" : "切换为：检测失败"}（演示用）
-                  </button>
-                </>
-              ) : null}
-            </div>
-          </div>
-        </div>
-      )}
     </TabletLayout>
   )
 }

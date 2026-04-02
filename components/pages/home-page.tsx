@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useRef, useEffect } from "react"
+import { useState, useRef, useEffect, useCallback } from "react"
 import { TabletLayout } from "@/components/tablet-layout"
 import { WhimsicalBackground } from "@/components/whimsical-background"
 
@@ -9,7 +9,7 @@ interface HomePageProps {
   onViewLevel?: () => void
   onAddAdvisor?: () => void
   onPreStudy?: () => void
-  onCourseClick?: () => void
+  onCourseClick?: (info: { title: string; subtitle: string; level: string; cover: string; canStart: boolean }) => void
   scrollToUnit?: number | null
   showWelcome?: boolean
   onWelcomeDone?: () => void
@@ -17,6 +17,7 @@ interface HomePageProps {
   onGuideDone?: () => void
   onGuidePreStudy?: () => void
   onGuideAddAdvisor?: () => void
+  hasPurchased?: boolean
 }
 
 type CourseStatus = "locked" | "unlocked" | "learning" | "completed"
@@ -37,53 +38,118 @@ interface CardGroup {
   cards: WeekCard[]
 }
 
-/*
- * 首页课程展示逻辑（前端 demo 数据，实际由后端返回）：
- *
- * 1. 课程解锁规则：
- *    - 已购用户购买后，下一周才解锁第一批课程（每周解锁 2 节）
- *    - 首次进入首页：展示「家长准备课 + 添加学习顾问」+ 当前 Unit 全部课程（均为锁定状态）
- *    - 不支持提前上课，但支持用户在「设置学习计划」中调整每周解锁时间
- *    - **顺序学习**：当前课程未学习完成前，下一节课程保持锁定，不可提前学习
- *
- * 2. 首页 Unit 切换规则：
- *    - 每个 Unit 4 节课，每周解锁 2 节 → 一个 Unit 需要 2 周完成
- *    - 当前 Unit 全部课程学完后，首页自动切换展示下一个 Unit
- *    - 首页始终只展示「家长准备课」组 + 当前正在进行的 Unit
- *
- * 3. 卡片状态说明：
- *    - locked：未解锁，显示锁 icon，不可点击
- *    - unlocked：已解锁但未开始（前一节已完成），显示描边播放键
- *    - learning：当前正在学习，卡片放大+紫色描边+实心播放键
- *    - completed：已学习完成，显示对勾 + "已学习"
- */
-const cardGroups: CardGroup[] = [
-  {
+type HomeState = "no-course" | "week1" | "week2" | "week3" | "inactive-unlock"
+
+const HOME_STATE_OPTIONS: { key: HomeState; label: string }[] = [
+  { key: "no-course", label: "未购买课程" },
+  { key: "week1", label: "购买当周" },
+  { key: "week2", label: "购买第二周" },
+  { key: "week3", label: "购买第三周" },
+  { key: "inactive-unlock", label: "未学习·持续解锁" },
+]
+
+function getCardGroupsByState(state: HomeState): CardGroup[] {
+  const prepGroup: CardGroup = {
     label: "L2 · 学前准备",
     cards: [
       { id: 0, type: "prep", title: "家长准备课", subtitle: "完成设备检测和学习环境设置" },
-      { id: 1, type: "advisor", title: "添加学习顾问", subtitle: "专属顾问为你答疑解惑" },
+      { id: 1, type: "advisor", title: "添加学习顾问", subtitle: "添加学习顾问领取体验课包" },
     ],
-  },
-  {
-    label: "Unit 1 · Hello World",
-    cards: [
-      { id: 10, type: "course", title: "A Fun Day", subtitle: "Lesson 1", level: "L2", status: "completed" as CourseStatus },
-      { id: 11, type: "course", title: "Let's Go to the Beach!", subtitle: "Lesson 2", level: "L2", status: "completed" as CourseStatus },
-      { id: 12, type: "course", title: "I Like Fishing!", subtitle: "Lesson 3", level: "L2", status: "learning" as CourseStatus },
-      { id: 13, type: "course", title: "Colors Around Us", subtitle: "Lesson 4", level: "L2", status: "unlocked" as CourseStatus },
-    ],
-  },
-  {
-    label: "Unit 2 · My Family",
-    cards: [
-      { id: 20, type: "course", title: "Meet My Family", subtitle: "Lesson 1", level: "L2", status: "locked" as CourseStatus },
-      { id: 21, type: "course", title: "My Best Friend", subtitle: "Lesson 2", level: "L2", status: "locked" as CourseStatus },
-      { id: 22, type: "course", title: "A Happy Home", subtitle: "Lesson 3", level: "L2", status: "locked" as CourseStatus },
-      { id: 23, type: "course", title: "Family Fun Time", subtitle: "Lesson 4", level: "L2", status: "locked" as CourseStatus },
-    ],
-  },
-]
+  }
+
+  switch (state) {
+    case "no-course":
+      return [prepGroup]
+
+    case "week1":
+      return [
+        prepGroup,
+        {
+          label: "Unit 1 · Hello World",
+          cards: [
+            { id: 10, type: "course", title: "A Fun Day", subtitle: "Lesson 1", level: "L2", status: "locked" },
+            { id: 11, type: "course", title: "Let's Go to the Beach!", subtitle: "Lesson 2", level: "L2", status: "locked" },
+          ],
+        },
+      ]
+
+    case "week2":
+      return [
+        prepGroup,
+        {
+          label: "Unit 1 · Hello World",
+          cards: [
+            { id: 10, type: "course", title: "A Fun Day", subtitle: "Lesson 1", level: "L2", status: "learning" },
+            { id: 11, type: "course", title: "Let's Go to the Beach!", subtitle: "Lesson 2", level: "L2", status: "unlocked" },
+            { id: 12, type: "course", title: "I Like Fishing!", subtitle: "Lesson 3", level: "L2", status: "locked" },
+            { id: 13, type: "course", title: "Colors Around Us", subtitle: "Lesson 4", level: "L2", status: "locked" },
+          ],
+        },
+      ]
+
+    case "week3":
+      return [
+        prepGroup,
+        {
+          label: "Unit 1 · Hello World",
+          cards: [
+            { id: 10, type: "course", title: "A Fun Day", subtitle: "Lesson 1", level: "L2", status: "completed" },
+            { id: 11, type: "course", title: "Let's Go to the Beach!", subtitle: "Lesson 2", level: "L2", status: "completed" },
+            { id: 12, type: "course", title: "I Like Fishing!", subtitle: "Lesson 3", level: "L2", status: "learning" },
+            { id: 13, type: "course", title: "Colors Around Us", subtitle: "Lesson 4", level: "L2", status: "unlocked" },
+          ],
+        },
+        {
+          label: "Unit 2 · My Family",
+          cards: [
+            { id: 20, type: "course", title: "Meet My Family", subtitle: "Lesson 1", level: "L2", status: "locked" },
+            { id: 21, type: "course", title: "My Best Friend", subtitle: "Lesson 2", level: "L2", status: "locked" },
+          ],
+        },
+      ]
+
+    case "inactive-unlock":
+      return [
+        prepGroup,
+        {
+          label: "Unit 1 · Hello World",
+          cards: [
+            { id: 10, type: "course", title: "A Fun Day", subtitle: "Lesson 1", level: "L2", status: "completed" },
+            { id: 11, type: "course", title: "Let's Go to the Beach!", subtitle: "Lesson 2", level: "L2", status: "completed" },
+            { id: 12, type: "course", title: "I Like Fishing!", subtitle: "Lesson 3", level: "L2", status: "learning" },
+            { id: 13, type: "course", title: "Colors Around Us", subtitle: "Lesson 4", level: "L2", status: "unlocked" },
+          ],
+        },
+        {
+          label: "Unit 2 · My Family",
+          cards: [
+            { id: 20, type: "course", title: "Meet My Family", subtitle: "Lesson 1", level: "L2", status: "unlocked" },
+            { id: 21, type: "course", title: "My Best Friend", subtitle: "Lesson 2", level: "L2", status: "unlocked" },
+            { id: 22, type: "course", title: "A Happy Home", subtitle: "Lesson 3", level: "L2", status: "unlocked" },
+            { id: 23, type: "course", title: "Family Fun Time", subtitle: "Lesson 4", level: "L2", status: "unlocked" },
+          ],
+        },
+        {
+          label: "Unit 3 · Animals",
+          cards: [
+            { id: 30, type: "course", title: "At the Zoo", subtitle: "Lesson 1", level: "L2", status: "unlocked" },
+            { id: 31, type: "course", title: "My Pet Cat", subtitle: "Lesson 2", level: "L2", status: "unlocked" },
+            { id: 32, type: "course", title: "Farm Animals", subtitle: "Lesson 3", level: "L2", status: "unlocked" },
+            { id: 33, type: "course", title: "Ocean Friends", subtitle: "Lesson 4", level: "L2", status: "unlocked" },
+          ],
+        },
+        {
+          label: "Unit 4 · Food & Drinks",
+          cards: [
+            { id: 40, type: "course", title: "Yummy Fruits", subtitle: "Lesson 1", level: "L2", status: "unlocked" },
+            { id: 41, type: "course", title: "Let's Have Lunch", subtitle: "Lesson 2", level: "L2", status: "unlocked" },
+            { id: 42, type: "course", title: "Ice Cream Time", subtitle: "Lesson 3", level: "L2", status: "locked" },
+            { id: 43, type: "course", title: "Cooking Together", subtitle: "Lesson 4", level: "L2", status: "locked" },
+          ],
+        },
+      ]
+  }
+}
 
 const courseImages: Record<number, string> = {
   10: "/course-cover-2.png",
@@ -94,7 +160,14 @@ const courseImages: Record<number, string> = {
   21: "/course-cover-2.png",
   22: "/course-cover-1.png",
   23: "/course-cover-2.png",
-  4: "/course-cover-3.png",
+  30: "/course-cover-2.png",
+  31: "/course-cover-1.png",
+  32: "/course-cover-2.png",
+  33: "/course-cover-1.png",
+  40: "/course-cover-1.png",
+  41: "/course-cover-2.png",
+  42: "/course-cover-1.png",
+  43: "/course-cover-2.png",
 }
 
 const avatarOptions = [
@@ -121,7 +194,65 @@ export function HomePage({
   onGuideDone,
   onGuidePreStudy,
   onGuideAddAdvisor,
+  hasPurchased = true,
 }: HomePageProps) {
+  const [homeState, setHomeState] = useState<HomeState>(hasPurchased ? "week1" : "no-course")
+  const cardGroups = getCardGroupsByState(homeState)
+
+  const allCourseCards = cardGroups.flatMap(g => g.cards.filter(c => c.type === "course"))
+  const canStartCourse = useCallback((card: WeekCard) => {
+    if (card.status === "locked") return false
+    if (card.status === "learning" || card.status === "completed") return true
+    const idx = allCourseCards.findIndex(c => c.id === card.id)
+    if (idx <= 0) return true
+    const prev = allCourseCards[idx - 1]
+    return prev.status === "completed"
+  }, [allCourseCards])
+
+  const handleCourseClick = useCallback((card: WeekCard) => {
+    if (card.status === "locked") return
+    onCourseClick?.({
+      title: card.title,
+      subtitle: card.subtitle || "",
+      level: card.level || "L2",
+      cover: courseImages[card.id] || "/course-cover-1.png",
+      canStart: canStartCourse(card),
+    })
+  }, [canStartCourse, onCourseClick])
+
+  const [switcherPos, setSwitcherPos] = useState({ x: 0, y: 0 })
+  const [switcherCentered, setSwitcherCentered] = useState(true)
+  const [isSwitcherDragging, setIsSwitcherDragging] = useState(false)
+  const switcherDragOffset = useRef({ x: 0, y: 0 })
+  const switcherRef = useRef<HTMLDivElement>(null)
+
+  const onSwitcherMouseDown = useCallback((e: React.MouseEvent) => {
+    const el = switcherRef.current
+    if (!el) return
+    const rect = el.getBoundingClientRect()
+    if (switcherCentered) {
+      setSwitcherPos({ x: rect.left, y: rect.top })
+      setSwitcherCentered(false)
+    }
+    setIsSwitcherDragging(true)
+    switcherDragOffset.current = {
+      x: e.clientX - rect.left,
+      y: e.clientY - rect.top,
+    }
+  }, [switcherCentered])
+
+  const onSwitcherMouseMove = useCallback((e: React.MouseEvent) => {
+    if (!isSwitcherDragging) return
+    setSwitcherPos({
+      x: e.clientX - switcherDragOffset.current.x,
+      y: e.clientY - switcherDragOffset.current.y,
+    })
+  }, [isSwitcherDragging])
+
+  const onSwitcherMouseUp = useCallback(() => {
+    setIsSwitcherDragging(false)
+  }, [])
+
   const [welcomeVisible, setWelcomeVisible] = useState(showWelcome)
   const [welcomeName, setWelcomeName] = useState("")
   const [selectedAvatar, setSelectedAvatar] = useState("bear")
@@ -164,6 +295,29 @@ export function HomePage({
       }, 300)
     }
   }, [scrollToUnit])
+
+  useEffect(() => {
+    const el = scrollRef.current
+    if (!el) return
+    if (homeState === "no-course" || homeState === "week1") {
+      el.scrollLeft = 0
+      return
+    }
+    const scrollTo = (target: HTMLElement) => {
+      requestAnimationFrame(() => {
+        const elRect = el.getBoundingClientRect()
+        const targetRect = target.getBoundingClientRect()
+        el.scrollLeft += targetRect.left - elRect.left
+      })
+    }
+    if (homeState === "week3" || homeState === "inactive-unlock") {
+      const cardEl = el.querySelector('[data-card-id="12"]') as HTMLElement
+      if (cardEl) scrollTo(cardEl)
+      return
+    }
+    const unitEl = el.querySelector('[data-unit="1"]') as HTMLElement
+    if (unitEl) scrollTo(unitEl)
+  }, [homeState])
 
   useEffect(() => {
     const el = scrollRef.current
@@ -226,6 +380,9 @@ export function HomePage({
         ref={containerRef}
         className="h-full w-full relative overflow-hidden bg-main-gradient"
         style={{ fontFamily: "'Nunito', 'SF Pro Rounded', system-ui, sans-serif" }}
+        onMouseMove={onSwitcherMouseMove}
+        onMouseUp={onSwitcherMouseUp}
+        onMouseLeave={onSwitcherMouseUp}
       >
         <WhimsicalBackground />
 
@@ -355,7 +512,7 @@ export function HomePage({
 
                       if (card.type === "prep") {
                         return (
-                          <div ref={prepCardRef} key={card.id} className={`${cardCls} bg-[#FFF8F0]`} style={{ ...cardSty, minHeight: 460, position: "relative", zIndex: guideStep === 1 ? 60 : undefined }} onMouseEnter={onE} onMouseLeave={onL}>
+                          <div ref={prepCardRef} key={card.id} data-card-id={card.id} className={`${cardCls} bg-[#FFF8F0]`} style={{ ...cardSty, minHeight: 460, position: "relative", zIndex: guideStep === 1 ? 60 : undefined }} onMouseEnter={onE} onMouseLeave={onL}>
                             <div className="px-5 pt-5 pb-2" style={{ fontFamily: "'Nunito', 'Quicksand', 'Comic Neue', system-ui, sans-serif" }}>
                               <p className="text-[#94A3B8] text-[9px] font-bold tracking-wider uppercase">STEP 1</p>
                               <h3 className="text-[#0F172A] font-black text-[22px] leading-snug mt-0.5">{card.title}</h3>
@@ -380,7 +537,7 @@ export function HomePage({
 
                       if (card.type === "advisor") {
                         return (
-                          <div ref={advisorCardRef} key={card.id} className={`${cardCls} bg-[#F0F7FF]`} style={{ ...cardSty, minHeight: 460, position: "relative", zIndex: guideStep === 2 ? 60 : undefined }} onMouseEnter={onE} onMouseLeave={onL}>
+                          <div ref={advisorCardRef} key={card.id} data-card-id={card.id} className={`${cardCls} bg-[#F0F7FF]`} style={{ ...cardSty, minHeight: 460, position: "relative", zIndex: guideStep === 2 ? 60 : undefined }} onMouseEnter={onE} onMouseLeave={onL}>
                             <div className="px-5 pt-5 pb-2" style={{ fontFamily: "'Nunito', 'Quicksand', 'Comic Neue', system-ui, sans-serif" }}>
                               <p className="text-[#94A3B8] text-[9px] font-bold tracking-wider uppercase">STEP 2</p>
                               <h3 className="text-[#0F172A] font-black text-[22px] leading-snug mt-0.5">{card.title}</h3>
@@ -417,7 +574,7 @@ export function HomePage({
                       const btnText = isCompleted ? "查看报告 →" : isLearning ? "去学习 →" : isLocked ? "敬请期待" : "去学习"
 
                       return (
-                        <div key={card.id} className={`${cardCls} bg-white`} style={{ ...cardSty, minHeight: isLearning ? 500 : 460 }} onMouseEnter={onE} onMouseLeave={onL}>
+                        <div key={card.id} data-card-id={card.id} className={`${cardCls} bg-white`} style={{ ...cardSty, minHeight: isLearning ? 500 : 460 }} onMouseEnter={onE} onMouseLeave={onL}>
                           {/* 顶部：Lesson + 标题 */}
                           <div className="px-5 pt-5 pb-2" style={{ fontFamily: "'Nunito', 'Quicksand', 'Comic Neue', system-ui, sans-serif" }}>
                             <p className="text-[#94A3B8] text-[9px] font-bold tracking-wider uppercase">{card.subtitle}</p>
@@ -438,7 +595,7 @@ export function HomePage({
                                 </svg>
                               </div>
                             ) : isCompleted ? (
-                              <div className="flex items-center gap-2 cursor-pointer" onClick={() => onCourseClick?.()}>
+                              <div className="flex items-center gap-2 cursor-pointer" onClick={() => handleCourseClick(card)}>
                                 <div className="w-[32px] h-[32px] rounded-full bg-[#34D399] flex items-center justify-center">
                                   <svg viewBox="0 0 24 24" className="w-[18px] h-[18px] text-white" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
                                     <path d="M5 13l4 4L19 7" />
@@ -447,13 +604,13 @@ export function HomePage({
                                 <span className="text-[#34D399] font-extrabold text-[14px]">已学习</span>
                               </div>
                             ) : isLearning ? (
-                              <button type="button" onClick={() => onCourseClick?.()} className="w-[52px] h-[52px] rounded-full bg-[#6B4BFF] flex items-center justify-center active:scale-[0.93] shadow-[0_4px_16px_-3px_rgba(107,75,255,0.5)]" style={{ transition: "all 200ms cubic-bezier(0.16,1,0.3,1)" }}>
+                              <button type="button" onClick={() => handleCourseClick(card)} className="w-[52px] h-[52px] rounded-full bg-[#6B4BFF] flex items-center justify-center active:scale-[0.93] shadow-[0_4px_16px_-3px_rgba(107,75,255,0.5)]" style={{ transition: "all 200ms cubic-bezier(0.16,1,0.3,1)" }}>
                                 <svg viewBox="0 0 24 24" className="w-[26px] h-[26px] text-white ml-[2px]" fill="currentColor">
                                   <path d="M8 5v14l11-7z" />
                                 </svg>
                               </button>
                             ) : (
-                              <button type="button" onClick={() => onCourseClick?.()} className="w-[52px] h-[52px] rounded-full bg-transparent border-[2.5px] border-[#6B4BFF] flex items-center justify-center active:scale-[0.93]" style={{ transition: "all 200ms cubic-bezier(0.16,1,0.3,1)" }}>
+                              <button type="button" onClick={() => handleCourseClick(card)} className="w-[52px] h-[52px] rounded-full bg-transparent border-[2.5px] border-[#6B4BFF] flex items-center justify-center active:scale-[0.93]" style={{ transition: "all 200ms cubic-bezier(0.16,1,0.3,1)" }}>
                                 <svg viewBox="0 0 24 24" className="w-[26px] h-[26px] text-[#6B4BFF] ml-[2px]" fill="currentColor">
                                   <path d="M8 5v14l11-7z" />
                                 </svg>
@@ -469,6 +626,42 @@ export function HomePage({
             </div>
           </div>
 
+        </div>
+
+        {/* ===== 状态切换器（可拖拽） ===== */}
+        <div
+          ref={switcherRef}
+          className={`z-30 flex items-center gap-1.5 bg-white/20 backdrop-blur-md rounded-full p-1 border border-white/25 shadow-lg ${isSwitcherDragging ? "cursor-grabbing" : ""}`}
+          style={
+            switcherCentered
+              ? { position: "absolute", bottom: 60, left: "50%", transform: "translateX(-50%)" }
+              : { position: "fixed", left: switcherPos.x, top: switcherPos.y }
+          }
+        >
+          <div
+            className="flex items-center justify-center w-[24px] h-[24px] rounded-full bg-white/15 cursor-grab flex-shrink-0 hover:bg-white/25 transition-colors"
+            onMouseDown={onSwitcherMouseDown}
+          >
+            <svg viewBox="0 0 16 16" className="w-[12px] h-[12px] text-white/60">
+              <circle cx="5" cy="4" r="1.2" fill="currentColor" /><circle cx="11" cy="4" r="1.2" fill="currentColor" />
+              <circle cx="5" cy="8" r="1.2" fill="currentColor" /><circle cx="11" cy="8" r="1.2" fill="currentColor" />
+              <circle cx="5" cy="12" r="1.2" fill="currentColor" /><circle cx="11" cy="12" r="1.2" fill="currentColor" />
+            </svg>
+          </div>
+          {HOME_STATE_OPTIONS.map((opt) => (
+            <button
+              key={opt.key}
+              type="button"
+              onClick={() => setHomeState(opt.key)}
+              className={`px-3.5 py-1.5 rounded-full text-[11px] font-bold transition-all duration-200 whitespace-nowrap ${
+                homeState === opt.key
+                  ? "bg-white text-[#5B6BC0] shadow-sm"
+                  : "text-white/80 hover:bg-white/15"
+              }`}
+            >
+              {opt.label}
+            </button>
+          ))}
         </div>
 
         {/* Bottom branding */}

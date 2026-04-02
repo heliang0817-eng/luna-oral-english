@@ -19,6 +19,7 @@ import { SettingsPage } from "@/components/pages/settings-page"
 import { AccountManagePage } from "@/components/pages/account-manage-page"
 import { LevelPage } from "@/components/pages/level-page"
 import { LevelSelectPage } from "@/components/pages/level-select-page"
+import { CourseIntroPage } from "@/components/pages/course-intro-page"
 import { PageType, Student, demoStudents, ALL_PAGES } from "@/lib/demo-state"
 
 function getPageFromHash(): PageType {
@@ -35,20 +36,35 @@ export default function App() {
   const [showGuide, setShowGuide] = useState(true)
   const [hasCollectedInfo, setHasCollectedInfo] = useState(false)
   const [scrollToUnit, setScrollToUnit] = useState<number | null>(null)
+  const [isLoggedIn, setIsLoggedIn] = useState(false)
+  const [hasPurchased, setHasPurchased] = useState(true)
+  const [selectedCourse, setSelectedCourse] = useState<{ title: string; subtitle: string; level: string; cover: string; canStart: boolean } | null>(null)
+
+  const loginRequiredPages: PageType[] = ["home", "profile", "study-manage", "study-settings", "leave-request", "study-plan", "manage-records", "add-advisor", "pre-study", "edit-profile", "settings", "account-manage", "level", "level-select", "course-intro"]
 
   useEffect(() => {
     const initial = getPageFromHash()
     if (initial !== "splash") {
-      setCurrentPage(initial)
+      if (loginRequiredPages.includes(initial) && !isLoggedIn) {
+        setCurrentPage("login")
+        window.location.hash = "login"
+      } else {
+        setCurrentPage(initial)
+      }
     }
 
     const onHashChange = () => {
       const page = getPageFromHash()
+      if (loginRequiredPages.includes(page) && !isLoggedIn) {
+        setCurrentPage("login")
+        window.location.hash = "login"
+        return
+      }
       setCurrentPage(page)
     }
     window.addEventListener("hashchange", onHashChange)
     return () => window.removeEventListener("hashchange", onHashChange)
-  }, [])
+  }, [isLoggedIn])
   
   // 导航面板拖拽状态
   const [panelPosition, setPanelPosition] = useState({ x: 16, y: 16 })
@@ -83,6 +99,7 @@ export default function App() {
   }
   
   const handleLoginSuccess = () => {
+    setIsLoggedIn(true)
     if (!hasCollectedInfo) {
       navigateTo("test-intro")
     } else {
@@ -102,6 +119,7 @@ export default function App() {
   
   // 处理退出登录
   const handleLogout = () => {
+    setIsLoggedIn(false)
     setSelectedStudent(null)
     navigateTo("login")
   }
@@ -121,6 +139,7 @@ export default function App() {
             onViewLevel={() => navigateTo("level")}
             onAddAdvisor={() => navigateTo("add-advisor")}
             onPreStudy={() => navigateTo("pre-study")}
+            onCourseClick={(info) => { setSelectedCourse(info); navigateTo("course-intro") }}
             scrollToUnit={scrollToUnit}
             showWelcome={isFirstLogin}
             onWelcomeDone={() => setIsFirstLogin(false)}
@@ -128,6 +147,7 @@ export default function App() {
             onGuideDone={() => setShowGuide(false)}
             onGuidePreStudy={() => navigateTo("pre-study")}
             onGuideAddAdvisor={() => navigateTo("add-advisor")}
+            hasPurchased={hasPurchased}
           />
         )
       
@@ -265,6 +285,19 @@ export default function App() {
           />
         )
       
+      case "course-intro":
+        return (
+          <CourseIntroPage
+            onBack={() => navigateTo("home")}
+            onStart={() => navigateTo("home")}
+            courseTitle={selectedCourse?.title ?? ""}
+            courseSubtitle={selectedCourse?.subtitle ?? ""}
+            courseLevel={selectedCourse?.level ?? "L2"}
+            coverImage={selectedCourse?.cover ?? "/course-cover-1.png"}
+            canStart={selectedCourse?.canStart ?? false}
+          />
+        )
+
       default:
         return <HomePage onViewProfile={() => navigateTo("profile")} onViewLevel={() => navigateTo("level")} onAddAdvisor={() => navigateTo("add-advisor")} onPreStudy={() => navigateTo("pre-study")} scrollToUnit={scrollToUnit} />
     }

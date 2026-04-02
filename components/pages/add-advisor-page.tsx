@@ -192,19 +192,8 @@ export function AddAdvisorPage({ onBack, onComplete }: AddAdvisorPageProps) {
 
                 {/* 名字和职称 */}
                 <h2 className="text-[22px] font-black text-[#1A1A2E] mb-1">{advisorInfo.name}</h2>
-                <p className="text-[13px] font-medium text-[#7C3AED] mb-1">{advisorInfo.title}</p>
-                <p className="text-[12px] text-[#8B8BA0] mb-6 text-center leading-relaxed px-4">{advisorInfo.intro}</p>
-
-                {/* 微信号 */}
-                <div className="w-full bg-[#F8F7FF] rounded-[16px] px-5 py-3.5 flex items-center gap-3 mb-6 border border-[#EDE9FE]">
-                  <svg className="w-5 h-5 text-[#07C160] flex-shrink-0" viewBox="0 0 24 24" fill="currentColor">
-                    <path d="M8.691 2.188C3.891 2.188 0 5.476 0 9.53c0 2.212 1.17 4.203 3.002 5.55a.59.59 0 01.213.665l-.39 1.48c-.019.07-.048.141-.048.213 0 .163.13.295.29.295a.326.326 0 00.167-.054l1.903-1.114a.864.864 0 01.717-.098 10.16 10.16 0 002.837.403c.276 0 .543-.027.811-.05-.857-2.578.157-4.972 1.932-6.446 1.703-1.415 3.882-1.98 5.853-1.838-.576-3.583-4.196-6.348-8.596-6.348zM5.785 5.991c.642 0 1.162.529 1.162 1.18a1.17 1.17 0 01-1.162 1.178A1.17 1.17 0 014.623 7.17c0-.651.52-1.18 1.162-1.18zm5.813 0c.642 0 1.162.529 1.162 1.18a1.17 1.17 0 01-1.162 1.178 1.17 1.17 0 01-1.162-1.178c0-.651.52-1.18 1.162-1.18zm3.156 4.156c-1.461-.109-2.953.332-4.155 1.33-1.326 1.1-2.094 2.806-1.694 4.986a.514.514 0 01.008.073c0 1.957.792 3.72 2.056 4.972.102.136.09.347-.025.465l-.335 1.281c-.013.046-.03.093-.03.143 0 .111.09.2.197.2a.224.224 0 00.114-.037l1.3-.759a.587.587 0 01.49-.067 6.93 6.93 0 001.939.276c3.206 0 5.808-2.248 5.808-5.02 0-2.712-2.498-4.932-5.673-5.843zm-1.712 2.97c.44 0 .796.362.796.81a.803.803 0 01-.796.808.803.803 0 01-.796-.809c0-.447.357-.809.796-.809zm3.991 0c.44 0 .796.362.796.81a.803.803 0 01-.796.808.803.803 0 01-.796-.809c0-.447.357-.809.796-.809z" />
-                  </svg>
-                  <div className="flex-1">
-                    <p className="text-[11px] text-[#8B8BA0] font-medium mb-0.5">微信号</p>
-                    <p className="text-[15px] font-bold text-[#1A1A2E]">{advisorInfo.wechatId}</p>
-                  </div>
-                </div>
+                <p className="text-[13px] font-medium text-[#7C3AED] mb-2">{advisorInfo.title}</p>
+                <p className="text-[13px] font-bold text-[#F59E0B] mb-6 text-center">添加学习顾问领取体验课包 🎁</p>
 
                 {/* 二维码 */}
                 <div className="w-[180px] h-[180px] bg-white rounded-[16px] border border-[#EDE9FE] p-3 mb-6 shadow-sm">

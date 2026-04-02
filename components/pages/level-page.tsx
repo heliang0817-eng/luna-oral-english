@@ -21,24 +21,17 @@ const levelInfo = {
   level: "L2",
   name: "Elementary",
   description: "适合有一定英语基础的小朋友，涵盖日常对话、基础语法和常见词汇，培养孩子的英语表达能力和学习兴趣。",
-  totalUnits: 12,
-  totalLessons: 48,
+  totalUnits: 24,
+  totalLessons: 96,
 }
 
-const units: UnitInfo[] = [
-  { id: 1, name: "Hello World", lessonCount: 4, status: "learning", progress: "3/4" },
-  { id: 2, name: "My Family", lessonCount: 4, status: "locked" },
-  { id: 3, name: "At School", lessonCount: 4, status: "locked" },
-  { id: 4, name: "Food & Drinks", lessonCount: 4, status: "locked" },
-  { id: 5, name: "Animals", lessonCount: 4, status: "locked" },
-  { id: 6, name: "Colors & Shapes", lessonCount: 4, status: "locked" },
-  { id: 7, name: "Weather & Seasons", lessonCount: 4, status: "locked" },
-  { id: 8, name: "My Body", lessonCount: 4, status: "locked" },
-  { id: 9, name: "Sports & Hobbies", lessonCount: 4, status: "locked" },
-  { id: 10, name: "Around Town", lessonCount: 4, status: "locked" },
-  { id: 11, name: "Travel & Transport", lessonCount: 4, status: "locked" },
-  { id: 12, name: "Celebrations", lessonCount: 4, status: "locked" },
-]
+const units: UnitInfo[] = Array.from({ length: 24 }, (_, i) => ({
+  id: i + 1,
+  name: "",
+  lessonCount: 4,
+  status: (i === 0 ? "learning" : "locked") as UnitInfo["status"],
+  progress: i === 0 ? "3/4" : undefined,
+}))
 
 export function LevelPage({ onBack, onUnitClick, onLevelSelect }: LevelPageProps) {
   const completedUnits = units.filter(u => u.status === "completed").length
@@ -113,7 +106,7 @@ export function LevelPage({ onBack, onUnitClick, onLevelSelect }: LevelPageProps
                   <div className="w-[18px] h-[18px] rounded-full bg-[#34D399]/30 flex items-center justify-center">
                     <svg viewBox="0 0 16 16" className="w-[10px] h-[10px]" fill="#34D399"><path d="M6.5 11.5L3 8l1-1 2.5 2.5L12 4l1 1-6.5 6.5z" /></svg>
                   </div>
-                  <span className="text-white/80 text-[11px] font-bold">已完成 {completedUnits}/{levelInfo.totalUnits}</span>
+                  <span className="text-white/80 text-[11px] font-bold">已完成 {completedUnits}/{levelInfo.totalUnits} Unit</span>
                 </div>
               </div>
             </div>
@@ -155,9 +148,9 @@ export function LevelPage({ onBack, onUnitClick, onLevelSelect }: LevelPageProps
                   {/* 内容 */}
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2">
-                      <span className={`font-bold text-[10px] tracking-wider uppercase ${
-                        isLearning ? "text-white/70" : isLocked ? "text-white/25" : "text-white/50"
-                      }`}>Unit {unit.id}</span>
+                      <span className={`font-black text-[16px] leading-snug ${
+                        isLearning ? "text-white" : isLocked ? "text-white/30" : "text-white/90"
+                      }`} style={{ fontFamily: "'Nunito', system-ui, sans-serif" }}>Unit {unit.id}</span>
                       {isLearning && (
                         <span className="bg-white/25 text-white text-[9px] font-bold rounded-full px-2 py-0.5">正在学习中</span>
                       )}
@@ -168,11 +161,6 @@ export function LevelPage({ onBack, onUnitClick, onLevelSelect }: LevelPageProps
                         </span>
                       )}
                     </div>
-                    <h3 className={`font-black text-[16px] leading-snug mt-0.5 ${
-                      isLearning ? "text-white" : isLocked ? "text-white/30" : "text-white/90"
-                    }`} style={{ fontFamily: "'Nunito', system-ui, sans-serif" }}>
-                      {unit.name}
-                    </h3>
                   </div>
 
                   {/* 右侧信息 */}

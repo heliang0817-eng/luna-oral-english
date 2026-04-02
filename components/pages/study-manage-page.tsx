@@ -10,12 +10,10 @@ interface StudyManagePageProps {
 }
 
 const currentLevel = "L2"
-const currentWeek = 3
 const totalWeeks = 8
 const completedLessons = 12
-const totalLessons = 32
+const totalLessons = 96
 const progressPercent = Math.round((completedLessons / totalLessons) * 100)
-const remainingWeeks = totalWeeks - currentWeek
 
 export function StudyManagePage({ onBack, onManage, onRecords }: StudyManagePageProps) {
   return (
@@ -91,49 +89,6 @@ export function StudyManagePage({ onBack, onManage, onRecords }: StudyManagePage
               <div className="flex items-center justify-between">
                 <span className="text-[13px] font-medium text-[#8B8BA0]">已完成 <span className="font-black text-[#1A1A2E]">{completedLessons}</span> 节</span>
                 <span className="text-[13px] font-medium text-[#8B8BA0]">剩余 <span className="font-black text-[#1A1A2E]">{totalLessons - completedLessons}</span> 节</span>
-              </div>
-            </div>
-
-            {/* 周进度卡片 */}
-            <div className="bg-white rounded-[16px] shadow-[0_2px_12px_-2px_rgba(0,0,0,0.06)] p-6">
-              <span className="text-[14px] font-bold text-[#8B8BA0] block mb-5">周学习进度</span>
-
-              <div className="flex items-center gap-6 mb-5">
-                <div className="flex flex-col items-center">
-                  <span className="text-[36px] font-black text-[#4F46E5] leading-none">第{currentWeek}周</span>
-                  <span className="text-[12px] font-medium text-[#8B8BA0] mt-1.5">当前学习周</span>
-                </div>
-                <div className="w-px h-12 bg-[#F0F0F5]" />
-                <div className="flex flex-col items-center">
-                  <span className="text-[36px] font-black text-[#F97316] leading-none">{remainingWeeks}周</span>
-                  <span className="text-[12px] font-medium text-[#8B8BA0] mt-1.5">剩余学习内容</span>
-                </div>
-              </div>
-
-              {/* 周进度指示器 */}
-              <div className="flex items-center gap-1.5">
-                {Array.from({ length: totalWeeks }).map((_, i) => {
-                  const isCompleted = i < currentWeek - 1
-                  const isCurrent = i === currentWeek - 1
-                  return (
-                    <div key={i} className="flex-1 flex flex-col items-center gap-1.5">
-                      <div
-                        className={`w-full h-[8px] rounded-full transition-all ${
-                          isCompleted
-                            ? "bg-[#6B4BFF]"
-                            : isCurrent
-                              ? "bg-gradient-to-r from-[#6B4BFF] to-[#B8A5FF]"
-                              : "bg-[#F0F0F5]"
-                        }`}
-                      />
-                      <span className={`text-[10px] font-bold ${
-                        isCurrent ? "text-[#4F46E5]" : isCompleted ? "text-[#8B8BA0]" : "text-[#C5C5D2]"
-                      }`}>
-                        {i + 1}
-                      </span>
-                    </div>
-                  )
-                })}
               </div>
             </div>
 

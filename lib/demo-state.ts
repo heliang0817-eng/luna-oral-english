@@ -18,6 +18,7 @@ export type PageType =
   | "edit-profile"   // 编辑资料页
   | "settings"       // 设置页
   | "account-manage" // 账户管理页
+  | "course-intro"   // 课程介绍页
 
 export const ALL_PAGES: PageType[] = [
   "splash", "home", "login", "test-intro", "test",
@@ -25,6 +26,7 @@ export const ALL_PAGES: PageType[] = [
   "study-settings", "leave-request", "study-plan",
   "manage-records", "add-advisor", "pre-study",
   "edit-profile", "settings", "account-manage",
+  "course-intro",
 ]
 
 export interface Student {
