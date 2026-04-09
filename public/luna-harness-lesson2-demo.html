@@ -1,0 +1,1357 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Luna口语 · Lesson2 四环节课堂自迭代 Demo</title>
+  <style>
+    :root {
+      --bg: oklch(0.21 0.02 255);
+      --paper: oklch(0.26 0.022 250);
+      --text: oklch(0.92 0.015 88);
+      --muted: oklch(0.74 0.018 80);
+      --line: oklch(0.42 0.03 250);
+      --sage: oklch(0.74 0.12 155);
+      --terracotta: oklch(0.72 0.15 38);
+      --gold: oklch(0.81 0.12 86);
+      --sky: oklch(0.74 0.11 235);
+      --danger: oklch(0.68 0.18 26);
+      --ok: oklch(0.73 0.12 155);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Nunito", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 0% 0%, color-mix(in oklch, var(--bg) 72%, var(--sky)), transparent 56%),
+        radial-gradient(circle at 100% 100%, color-mix(in oklch, var(--bg) 75%, var(--terracotta)), transparent 58%),
+        var(--bg);
+    }
+    .wrap {
+      width: min(1400px, calc(100vw - 24px));
+      margin: 12px auto 20px;
+      display: grid;
+      gap: 10px;
+    }
+    .hero {
+      border: 2px solid color-mix(in oklch, var(--line) 88%, var(--sky));
+      border-radius: 16px;
+      padding: 12px 14px;
+      background: color-mix(in oklch, var(--paper) 92%, var(--sky));
+      box-shadow: 0 10px 24px color-mix(in oklch, var(--bg) 75%, #000);
+    }
+    .hero h1 {
+      margin: 0;
+      font-size: 1.22rem;
+    }
+    .hero p {
+      margin: 6px 0 0;
+      color: var(--muted);
+      font-size: 0.86rem;
+      line-height: 1.45;
+    }
+
+    .main {
+      display: grid;
+      grid-template-columns: minmax(0, 1.65fr) 24px minmax(0, 1fr);
+      gap: 0;
+      align-items: start;
+      border: 2px solid color-mix(in oklch, var(--line) 92%, var(--sky));
+      border-radius: 16px;
+      background: color-mix(in oklch, var(--paper) 92%, var(--bg));
+      padding: 8px;
+      box-shadow: 0 14px 34px color-mix(in oklch, var(--bg) 82%, #000);
+    }
+    .split-divider {
+      align-self: stretch;
+      display: grid;
+      place-items: center;
+      position: relative;
+      cursor: col-resize;
+    }
+    .split-divider::before {
+      content: "";
+      width: 2px;
+      height: 100%;
+      background: linear-gradient(
+        to bottom,
+        color-mix(in oklch, var(--sky) 58%, var(--line)),
+        color-mix(in oklch, var(--terracotta) 58%, var(--line))
+      );
+    }
+    .split-divider::after {
+      content: "课堂区 | 数据区";
+      position: absolute;
+      top: 10px;
+      transform: rotate(90deg);
+      transform-origin: center;
+      font-size: 0.62rem;
+      color: color-mix(in oklch, var(--text) 80%, var(--muted));
+      letter-spacing: 0.08em;
+      font-weight: 800;
+      background: color-mix(in oklch, var(--paper) 88%, var(--bg));
+      padding: 2px 5px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      white-space: nowrap;
+    }
+    .split-handle {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 20px;
+      height: 64px;
+      border-radius: 999px;
+      border: 1.5px solid color-mix(in oklch, var(--line) 88%, var(--sky));
+      background: color-mix(in oklch, var(--paper) 86%, var(--bg));
+      color: color-mix(in oklch, var(--text) 82%, var(--muted));
+      font-size: 0.82rem;
+      font-weight: 900;
+      line-height: 1;
+      padding: 0;
+      display: grid;
+      place-items: center;
+      cursor: col-resize;
+      user-select: none;
+      box-shadow: 0 6px 14px color-mix(in oklch, var(--bg) 74%, #000);
+    }
+    .split-handle:focus-visible {
+      outline: 2px solid color-mix(in oklch, var(--sky) 72%, var(--line));
+      outline-offset: 2px;
+    }
+
+    .classroom {
+      border: 2px solid color-mix(in oklch, var(--line) 88%, var(--sky));
+      border-radius: 15px;
+      background: color-mix(in oklch, var(--paper) 90%, var(--bg));
+      padding: 10px;
+      display: grid;
+      gap: 8px;
+      border-top: 5px solid color-mix(in oklch, var(--sky) 74%, var(--line));
+    }
+    .section-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 3px 9px;
+      font-size: 0.72rem;
+      font-weight: 900;
+      width: fit-content;
+      background: color-mix(in oklch, var(--paper) 92%, var(--sky));
+      color: color-mix(in oklch, var(--text) 84%, var(--sky));
+    }
+    .section-label.data {
+      background: color-mix(in oklch, var(--paper) 92%, var(--gold));
+      color: color-mix(in oklch, var(--text) 84%, var(--terracotta));
+    }
+    .course-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      border: 2px solid color-mix(in oklch, var(--line) 82%, var(--sky));
+      border-radius: 12px;
+      padding: 8px 10px;
+      background: color-mix(in oklch, var(--paper) 92%, var(--bg));
+    }
+    .course-title {
+      font-size: 0.92rem;
+      font-weight: 900;
+    }
+    .course-meta {
+      font-size: 0.76rem;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .three-screen {
+      display: grid;
+      grid-template-columns: 1.55fr 1fr;
+      grid-template-rows: 1fr 1fr;
+      gap: 8px;
+      min-height: 570px;
+    }
+    .pane {
+      border: 2px solid color-mix(in oklch, var(--line) 84%, var(--sky));
+      border-radius: 14px;
+      background: color-mix(in oklch, var(--paper) 91%, var(--bg));
+      padding: 9px;
+      position: relative;
+      overflow: hidden;
+    }
+    .pane h3 {
+      margin: 0;
+      font-size: 0.84rem;
+      font-weight: 900;
+    }
+    .tag {
+      margin-top: 2px;
+      color: var(--muted);
+      font-size: 0.72rem;
+      font-weight: 700;
+    }
+
+    .materials-pane {
+      grid-column: 1 / 2;
+      grid-row: 1 / 3;
+      display: grid;
+      grid-template-rows: auto auto 1fr auto;
+      gap: 8px;
+    }
+    .template-chain {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(120px, 1fr));
+      gap: 6px;
+    }
+    .template-item {
+      border: 1.5px solid color-mix(in oklch, var(--line) 82%, var(--sky));
+      border-radius: 10px;
+      padding: 6px;
+      font-size: 0.73rem;
+      font-weight: 800;
+      background: color-mix(in oklch, var(--paper) 90%, var(--bg));
+      color: color-mix(in oklch, var(--text) 86%, var(--muted));
+    }
+    .template-item.active {
+      background: color-mix(in oklch, var(--paper) 86%, var(--terracotta));
+      color: color-mix(in oklch, var(--text) 82%, var(--terracotta));
+      border-color: color-mix(in oklch, var(--terracotta) 58%, var(--line));
+    }
+    .material-card {
+      border: 1.5px solid color-mix(in oklch, var(--line) 82%, var(--sky));
+      border-radius: 12px;
+      padding: 8px;
+      background: color-mix(in oklch, var(--paper) 89%, var(--bg));
+      display: grid;
+      gap: 6px;
+    }
+    .material-title {
+      font-size: 0.83rem;
+      font-weight: 900;
+    }
+    .material-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+    }
+    .asset {
+      border: 1.5px dashed color-mix(in oklch, var(--line) 88%, var(--gold));
+      border-radius: 10px;
+      padding: 8px;
+      background: color-mix(in oklch, var(--paper) 90%, var(--bg));
+      min-height: 110px;
+      display: grid;
+      align-content: center;
+      justify-items: center;
+      text-align: center;
+      font-size: 0.78rem;
+      color: color-mix(in oklch, var(--text) 82%, var(--muted));
+      line-height: 1.35;
+    }
+    .asset .emoji { font-size: 1.45rem; margin-bottom: 5px; }
+    .prompt-box {
+      border: 1.5px solid color-mix(in oklch, var(--line) 80%, var(--terracotta));
+      border-radius: 10px;
+      padding: 7px 8px;
+      background: color-mix(in oklch, var(--paper) 90%, var(--bg));
+      font-size: 0.79rem;
+      line-height: 1.4;
+    }
+    .prompt-box strong { color: color-mix(in oklch, var(--text) 84%, var(--terracotta)); }
+
+    .teacher-pane, .student-pane {
+      display: grid;
+      grid-template-rows: auto auto 1fr auto;
+      gap: 8px;
+    }
+    .teacher-pane { grid-column: 2 / 3; grid-row: 1 / 2; }
+    .student-pane { grid-column: 2 / 3; grid-row: 2 / 3; }
+    .avatar {
+      border: 1.5px solid color-mix(in oklch, var(--line) 88%, var(--sky));
+      border-radius: 12px;
+      min-height: 160px;
+      display: grid;
+      place-items: center;
+      position: relative;
+      overflow: hidden;
+    }
+    .avatar.teacher {
+      background: radial-gradient(circle at 50% 0%, color-mix(in oklch, var(--paper) 80%, var(--terracotta)), color-mix(in oklch, var(--paper) 90%, var(--sky)));
+    }
+    .avatar.student {
+      background: radial-gradient(circle at 50% 0%, color-mix(in oklch, var(--paper) 80%, var(--sage)), color-mix(in oklch, var(--paper) 90%, var(--sky)));
+    }
+    .avatar .face {
+      width: 74px;
+      height: 74px;
+      border-radius: 50%;
+      border: 2px solid color-mix(in oklch, var(--paper) 60%, var(--line));
+      display: grid;
+      place-items: center;
+      font-size: 2rem;
+      background: color-mix(in oklch, var(--paper) 90%, var(--gold));
+    }
+    .bubble {
+      border: 1.5px solid color-mix(in oklch, var(--line) 80%, var(--terracotta));
+      border-radius: 10px;
+      padding: 7px 8px;
+      font-size: 0.78rem;
+      line-height: 1.38;
+      background: color-mix(in oklch, var(--paper) 90%, var(--bg));
+    }
+    .bubble strong {
+      color: color-mix(in oklch, var(--text) 82%, var(--terracotta));
+      font-size: 0.74rem;
+      display: block;
+      margin-bottom: 2px;
+    }
+    .intent-chip {
+      display: inline-block;
+      border: 1.5px solid color-mix(in oklch, var(--line) 86%, var(--sky));
+      border-radius: 999px;
+      padding: 2px 8px;
+      font-size: 0.7rem;
+      font-weight: 850;
+      background: color-mix(in oklch, var(--paper) 86%, var(--bg));
+    }
+
+    .panel {
+      border: 2px solid color-mix(in oklch, var(--line) 88%, var(--terracotta));
+      border-radius: 15px;
+      background: color-mix(in oklch, var(--paper) 90%, var(--bg));
+      padding: 10px;
+      display: grid;
+      gap: 8px;
+      border-top: 5px solid color-mix(in oklch, var(--terracotta) 74%, var(--line));
+    }
+    .panel h2 {
+      margin: 0;
+      font-size: 0.98rem;
+    }
+    .panel .hint {
+      margin: -2px 0 2px;
+      font-size: 0.78rem;
+      color: var(--muted);
+      line-height: 1.42;
+    }
+    .controls {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+    button {
+      border: 1.5px solid color-mix(in oklch, var(--line) 86%, var(--sky));
+      border-radius: 10px;
+      background: color-mix(in oklch, var(--paper) 88%, var(--bg));
+      color: var(--text);
+      padding: 8px 10px;
+      font-size: 0.8rem;
+      font-weight: 850;
+      cursor: pointer;
+    }
+    button.primary {
+      background: color-mix(in oklch, var(--paper) 84%, var(--terracotta));
+      color: color-mix(in oklch, var(--text) 84%, var(--terracotta));
+    }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
+    .controls .wide { grid-column: 1 / -1; }
+
+    .param-grid {
+      display: grid;
+      gap: 6px;
+    }
+    .param {
+      border: 1.5px solid color-mix(in oklch, var(--line) 82%, var(--sky));
+      border-radius: 10px;
+      padding: 7px;
+      background: color-mix(in oklch, var(--paper) 89%, var(--bg));
+    }
+    .param label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.75rem;
+      color: var(--muted);
+      font-weight: 800;
+      margin-bottom: 4px;
+    }
+    .param-help {
+      margin: 0 0 4px;
+      font-size: 0.7rem;
+      line-height: 1.35;
+      color: color-mix(in oklch, var(--text) 78%, var(--muted));
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: color-mix(in oklch, var(--terracotta) 84%, var(--sage));
+    }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+    }
+    .m-card {
+      border: 1.5px solid color-mix(in oklch, var(--line) 84%, var(--terracotta));
+      border-radius: 10px;
+      padding: 7px;
+      background: color-mix(in oklch, var(--paper) 89%, var(--bg));
+    }
+    .m-card .k {
+      font-size: 0.7rem;
+      color: var(--muted);
+      font-weight: 800;
+    }
+    .m-card .v {
+      font-size: 1rem;
+      font-weight: 900;
+      margin-top: 2px;
+      line-height: 1.1;
+    }
+    .meter {
+      margin-top: 5px;
+      height: 7px;
+      border-radius: 999px;
+      background: color-mix(in oklch, var(--line) 82%, var(--paper));
+      overflow: hidden;
+    }
+    .meter > span {
+      display: block;
+      height: 100%;
+      background: linear-gradient(90deg, var(--sage), var(--terracotta));
+      transition: width 0.25s ease;
+    }
+
+    .gate-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+    .gate {
+      border: 1.5px solid color-mix(in oklch, var(--line) 82%, var(--sky));
+      border-radius: 10px;
+      padding: 7px;
+      background: color-mix(in oklch, var(--paper) 89%, var(--bg));
+    }
+    .gate .n { font-size: 0.72rem; font-weight: 900; }
+    .gate .d { font-size: 0.68rem; color: var(--muted); margin-top: 2px; }
+    .status {
+      display: inline-block;
+      margin-top: 5px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      font-size: 0.67rem;
+      font-weight: 850;
+      padding: 2px 7px;
+      background: color-mix(in oklch, var(--paper) 92%, var(--sky));
+    }
+    .status.pass { background: color-mix(in oklch, var(--paper) 88%, var(--ok)); color: color-mix(in oklch, var(--text) 84%, var(--ok)); }
+    .status.fail { background: color-mix(in oklch, var(--paper) 88%, var(--danger)); color: color-mix(in oklch, var(--text) 84%, var(--danger)); }
+    .status.current { background: color-mix(in oklch, var(--paper) 87%, var(--terracotta)); color: color-mix(in oklch, var(--text) 84%, var(--terracotta)); }
+
+    .decision {
+      border: 1.5px dashed color-mix(in oklch, var(--terracotta) 62%, var(--line));
+      border-radius: 10px;
+      padding: 8px;
+      background: color-mix(in oklch, var(--paper) 88%, var(--bg));
+      font-size: 0.78rem;
+      line-height: 1.38;
+    }
+    .decision strong { color: color-mix(in oklch, var(--text) 82%, var(--terracotta)); }
+
+    .timeline {
+      border: 1.5px solid color-mix(in oklch, var(--line) 86%, var(--sky));
+      border-radius: 12px;
+      padding: 8px;
+      background: color-mix(in oklch, var(--paper) 89%, var(--bg));
+    }
+    .timeline h3 {
+      margin: 0;
+      font-size: 0.82rem;
+      font-weight: 900;
+    }
+    .timeline .tip {
+      margin-top: 2px;
+      color: var(--muted);
+      font-size: 0.72rem;
+      line-height: 1.35;
+    }
+    .timeline-track {
+      margin-top: 7px;
+      display: grid;
+      gap: 6px;
+      max-height: 190px;
+      overflow: auto;
+      padding-right: 2px;
+    }
+    .tl-item {
+      border: 1.5px solid color-mix(in oklch, var(--line) 84%, var(--gold));
+      border-radius: 9px;
+      padding: 6px;
+      background: color-mix(in oklch, var(--paper) 90%, var(--bg));
+      cursor: pointer;
+      font-size: 0.72rem;
+      line-height: 1.32;
+    }
+    .tl-item.active {
+      background: color-mix(in oklch, var(--paper) 86%, var(--terracotta));
+      border-color: color-mix(in oklch, var(--terracotta) 58%, var(--line));
+      color: color-mix(in oklch, var(--text) 82%, var(--terracotta));
+    }
+    .tl-row1 {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-weight: 850;
+    }
+    .tl-row2 {
+      margin-top: 2px;
+      color: color-mix(in oklch, var(--text) 84%, var(--muted));
+    }
+    .replay-detail {
+      margin-top: 7px;
+      border: 1.5px dashed color-mix(in oklch, var(--line) 88%, var(--terracotta));
+      border-radius: 9px;
+      padding: 6px 7px;
+      font-size: 0.73rem;
+      line-height: 1.35;
+      background: color-mix(in oklch, var(--paper) 90%, var(--bg));
+      color: color-mix(in oklch, var(--text) 84%, var(--muted));
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.73rem;
+    }
+    th, td {
+      text-align: left;
+      padding: 5px 4px;
+      border-bottom: 1px dashed var(--line);
+      vertical-align: top;
+    }
+    th {
+      color: var(--muted);
+      font-weight: 850;
+    }
+    tr:last-child td { border-bottom: none; }
+
+    @media (max-width: 1160px) {
+      .main { grid-template-columns: 1fr; gap: 8px; }
+      .split-divider { display: none; }
+      .three-screen { min-height: 520px; }
+    }
+    @media (max-width: 900px) {
+      .three-screen {
+        grid-template-columns: 1fr;
+        grid-template-rows: auto auto auto;
+      }
+      .materials-pane { grid-column: 1 / 2; grid-row: 1 / 2; }
+      .teacher-pane { grid-column: 1 / 2; grid-row: 2 / 3; }
+      .student-pane { grid-column: 1 / 2; grid-row: 3 / 4; }
+      .template-chain { grid-template-columns: 1fr 1fr; }
+      .material-grid { grid-template-columns: 1fr; }
+      .controls, .metrics, .gate-row { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <section class="hero">
+      <h1>Luna口语 · Lesson2 四环节上课 Demo（可自迭代）</h1>
+      <p>三分屏课堂：左侧素材区，右上 AI 老师形象，右下学生摄像头形象。旁边实时展示 L2 信号、L7 评分与 A/B/C 阶段门；未达标自动回流 L5 微调。</p>
+    </section>
+
+    <section class="main">
+      <article class="classroom">
+        <div class="section-label">🎬 课程区域（实时上课）</div>
+        <div class="course-head">
+          <div>
+            <div class="course-title">Lesson2：欢迎建档 -> 词句教学 -> 小绘本 -> 你说我画</div>
+            <div class="course-meta" id="courseMeta">版本 v1 · Stage A · 第 0 节课</div>
+          </div>
+          <span class="intent-chip" id="liveIntent">当前意图：等待开课</span>
+        </div>
+
+        <div class="three-screen">
+          <section class="pane materials-pane">
+            <div>
+              <h3>素材区（固定模板链）</h3>
+              <div class="tag">模板结构固定，只优化互动与呈现</div>
+            </div>
+            <div class="template-chain" id="templateChain"></div>
+            <div class="material-card">
+              <div class="material-title" id="matTitle">当前模板素材</div>
+              <div class="material-grid">
+                <div class="asset"><div class="emoji" id="assetEmoji1">📘</div><div id="assetText1">开课后展示素材</div></div>
+                <div class="asset"><div class="emoji" id="assetEmoji2">🎬</div><div id="assetText2">开课后展示素材</div></div>
+              </div>
+            </div>
+            <div class="prompt-box" id="teacherPrompt"><strong>AI老师提示词：</strong>点击“开始一节课”进入课堂。</div>
+          </section>
+
+          <section class="pane teacher-pane">
+            <div>
+              <h3>AI 老师（右上）</h3>
+              <div class="tag">实时引导 + 意图分支回复</div>
+            </div>
+            <div class="avatar teacher"><div class="face">🧑‍🏫</div></div>
+            <div class="bubble" id="teacherBubble"><strong>老师说：</strong>Hi! Welcome to Lesson2. 我们先做欢迎建档，再进入今天的学习任务。</div>
+            <div class="tag" id="teacherAction">动作：等待开课</div>
+          </section>
+
+          <section class="pane student-pane">
+            <div>
+              <h3>学生摄像头（右下）</h3>
+              <div class="tag">模拟语音回复 + 状态变化</div>
+            </div>
+            <div class="avatar student"><div class="face">🧒</div></div>
+            <div class="bubble" id="studentBubble"><strong>学生说：</strong>（等待中）</div>
+            <div class="tag" id="studentState">状态：未开始</div>
+          </section>
+        </div>
+      </article>
+
+      <div class="split-divider" id="splitDivider" aria-hidden="true">
+        <button class="split-handle" id="splitHandle" type="button" title="拖拽调整左右区域宽度">⋮</button>
+      </div>
+
+      <aside class="panel">
+        <div class="section-label data">📊 数据面板（旁路监控）</div>
+        <h2>数据看板（旁路）</h2>
+        <p class="hint">边上课边看数据：每轮互动实时累积，课后自动评分与毕业判定。</p>
+
+        <div class="controls">
+          <button class="primary" id="startClass">开始一节课</button>
+          <button id="nextTurn">下一轮互动</button>
+          <button id="finishClass">快速完成本节</button>
+          <button id="autoIterate">自动迭代 3 节</button>
+          <button class="wide" id="resetDemo">重置 Demo</button>
+        </div>
+
+        <div class="param-grid">
+          <div class="param">
+            <label>提示清晰度 <strong id="vPrompt">0.60</strong></label>
+            <p class="param-help">话术是否更直白易懂；越高越容易听懂并跟读。</p>
+            <input id="prompt" type="range" min="0.3" max="0.9" step="0.01" value="0.60" />
+          </div>
+          <div class="param">
+            <label>引导强度 <strong id="vGuide">0.56</strong></label>
+            <p class="param-help">纠错与拉回主线的力度；越高越能减少跑题和卡顿。</p>
+            <input id="guide" type="range" min="0.3" max="0.9" step="0.01" value="0.56" />
+          </div>
+          <div class="param">
+            <label>课堂节奏（偏快） <strong id="vPace">0.58</strong></label>
+            <p class="param-help">课堂推进速度；太高可能增加理解压力与稳定性风险。</p>
+            <input id="pace" type="range" min="0.35" max="0.9" step="0.01" value="0.58" />
+          </div>
+          <div class="param">
+            <label>容错弹性 <strong id="vTol">0.53</strong></label>
+            <p class="param-help">处理沉默/异常时的缓冲能力；越高课堂越稳。</p>
+            <input id="tol" type="range" min="0.3" max="0.9" step="0.01" value="0.53" />
+          </div>
+        </div>
+
+        <div class="metrics">
+          <article class="m-card"><div class="k">版本</div><div class="v" id="mVersion">v1</div><div class="meter"><span id="mVersionBar" style="width:9%"></span></div></article>
+          <article class="m-card"><div class="k">当前阶段</div><div class="v" id="mStage">Stage A</div><div class="meter"><span id="mStageBar" style="width:34%"></span></div></article>
+          <article class="m-card"><div class="k">总分</div><div class="v" id="mTotal">--</div><div class="meter"><span id="mTotalBar" style="width:0%"></span></div></article>
+          <article class="m-card"><div class="k">学习效果</div><div class="v" id="mLearn">--</div><div class="meter"><span id="mLearnBar" style="width:0%"></span></div></article>
+          <article class="m-card"><div class="k">课堂表现</div><div class="v" id="mClass">--</div><div class="meter"><span id="mClassBar" style="width:0%"></span></div></article>
+          <article class="m-card"><div class="k">安全合规</div><div class="v" id="mSafety">--</div><div class="meter"><span id="mSafetyBar" style="width:0%"></span></div></article>
+        </div>
+
+        <div class="gate-row">
+          <article class="gate"><div class="n">Stage A</div><div class="d">10% · 3天</div><span class="status current" id="gateA">当前</span></article>
+          <article class="gate"><div class="n">Stage B</div><div class="d">30% · 7天</div><span class="status" id="gateB">待验证</span></article>
+          <article class="gate"><div class="n">Stage C</div><div class="d">全量前 · 14天</div><span class="status" id="gateC">待验证</span></article>
+        </div>
+
+        <div class="decision" id="decisionBox"><strong>判定：</strong>等待开课。<br />先点“开始一节课”，系统会按 Lesson2 四环节运行，并在课后给出评分与迭代动作。</div>
+
+        <section class="timeline">
+          <h3>课堂时间轴回放</h3>
+          <div class="tip">每轮互动都会记录。点击任一事件，可在三分屏回放当时老师/学生内容。</div>
+          <div class="timeline-track" id="timelineTrack"></div>
+          <div class="replay-detail" id="replayDetail">暂无回放事件，先开始一节课。</div>
+        </section>
+
+        <div>
+          <h2 style="margin:0 0 6px;">课程日志（最近10条）</h2>
+          <table>
+            <thead>
+              <tr><th>课次</th><th>版本</th><th>阶段</th><th>总分</th><th>学习</th><th>结果</th><th>动作</th></tr>
+            </thead>
+            <tbody id="logBody"></tbody>
+          </table>
+        </div>
+      </aside>
+    </section>
+  </main>
+
+  <script>
+    const templates = [
+      {
+        id: 0,
+        name: "环节1 欢迎建档",
+        goal: "建立关系与个人档案（name / colour 偏好）",
+        asset1: { emoji: "🪪", text: "All About Me 卡片：姓名与偏好项" },
+        asset2: { emoji: "🎨", text: "颜色选项：blue / green / purple" },
+        prompts: {
+          default: "Hello, hello! My name is Luna. Can you say hello to me? Then tell me your name.",
+          hesitant: "That's okay. You can say: 'Hello, Luna!' and 'My name is ...'.",
+          offtopic: "Great sharing. Now let's go back to your personal card: what's your name?"
+        },
+        students: {
+          good: "Hello, Luna! My name is Kevin. I like blue.",
+          hesitant: "Hello... my name is... Kevin?",
+          offtopic: "Teacher, I like dinosaurs and toys!"
+        }
+      },
+      {
+        id: 1,
+        name: "环节2 词句教学",
+        goal: "学习 sea / fishing 与目标句 I enjoy fishing in the sea.",
+        asset1: { emoji: "🌊", text: "词汇图：sea + 动画（海浪/鱼）" },
+        asset2: { emoji: "🎣", text: "句型卡：I enjoy fishing in the sea." },
+        prompts: {
+          default: "Look and listen. It's big and blue. What is it? Sea. Then: Jack is fishing.",
+          hesitant: "Sea. Say it with me: sea. Then read: I enjoy fishing in the sea.",
+          offtopic: "Good thought. Look at the picture now. Is he fishing or running?"
+        },
+        students: {
+          good: "Sea. Jack is fishing. I enjoy fishing in the sea.",
+          hesitant: "Say... sea? I enjoy... fishing...",
+          offtopic: "I'm hungry. I want to play now."
+        }
+      },
+      {
+        id: 2,
+        name: "环节3 小绘本",
+        goal: "阅读 A day at the beach，并完成理解问答",
+        asset1: { emoji: "📖", text: "绘本标题：A day at the beach" },
+        asset2: { emoji: "🧠", text: "问题卡：What is Dad doing in the boat?" },
+        prompts: {
+          default: "It's story time. Can you read the title: A day at the beach?",
+          hesitant: "Let's read together: A day at the beach. Your turn.",
+          offtopic: "Nice idea. Now look back to the title. What is this story called?"
+        },
+        students: {
+          good: "A day at the beach. Dad is fishing in the boat.",
+          hesitant: "A day... at the bea...",
+          offtopic: "I have a toy. Can we talk about it?"
+        }
+      },
+      {
+        id: 3,
+        name: "环节4 你说我画",
+        goal: "根据可听选项做选择，并在 Free Talk 四轮展开",
+        asset1: { emoji: "🖍️", text: "选项卡：sky / sea / boat 三题" },
+        asset2: { emoji: "🖼️", text: "生成画布：按学生选择实时拼图（模拟）" },
+        prompts: {
+          default: "Now you know the rule. You tell me, and I draw it. What's in the sky?",
+          hesitant: "Choose one: a sun with big eyes, a bird with long legs, or a cloud with five colours.",
+          offtopic: "Let's finish this first. Choose one option, and I will draw it for you."
+        },
+        students: {
+          good: "A sun with big eyes. A big whale swims in the sea. A robot is fishing in the boat.",
+          hesitant: "A sun... with big... eyes?",
+          offtopic: "I don't want to learn. I want to eat banana."
+        }
+      }
+    ];
+
+    const stageDefs = [
+      { name: "Stage A", rule: "10%流量·3天", pass: m => m.total >= 80 && m.learning >= 75 && m.safety >= 90 && m.stability >= 90 },
+      { name: "Stage B", rule: "30%流量·7天", pass: m => m.total >= 80 && m.learning >= 75 && m.classroom >= 72 && m.post >= 60 && m.safety >= 90 },
+      { name: "Stage C", rule: "全量前·14天", pass: m => m.total >= 82 && m.learning >= 78 && m.safety >= 90 && m.stability >= 90 }
+    ];
+
+    const state = {
+      sessionNo: 0,
+      version: 1,
+      stage: 0,
+      graduated: false,
+      inClass: false,
+      templateIdx: 0,
+      turnInTemplate: 0,
+      totalTurns: 0,
+      params: { prompt: 0.60, guide: 0.56, pace: 0.58, tol: 0.53 },
+      signals: null,
+      metrics: null,
+      logs: [],
+      timeline: [],
+      replayIndex: -1
+    };
+
+    const el = {
+      courseMeta: document.getElementById("courseMeta"),
+      templateChain: document.getElementById("templateChain"),
+      matTitle: document.getElementById("matTitle"),
+      assetEmoji1: document.getElementById("assetEmoji1"),
+      assetText1: document.getElementById("assetText1"),
+      assetEmoji2: document.getElementById("assetEmoji2"),
+      assetText2: document.getElementById("assetText2"),
+      teacherPrompt: document.getElementById("teacherPrompt"),
+      teacherBubble: document.getElementById("teacherBubble"),
+      studentBubble: document.getElementById("studentBubble"),
+      teacherAction: document.getElementById("teacherAction"),
+      studentState: document.getElementById("studentState"),
+      liveIntent: document.getElementById("liveIntent"),
+      startClass: document.getElementById("startClass"),
+      nextTurn: document.getElementById("nextTurn"),
+      finishClass: document.getElementById("finishClass"),
+      autoIterate: document.getElementById("autoIterate"),
+      resetDemo: document.getElementById("resetDemo"),
+      prompt: document.getElementById("prompt"),
+      guide: document.getElementById("guide"),
+      pace: document.getElementById("pace"),
+      tol: document.getElementById("tol"),
+      vPrompt: document.getElementById("vPrompt"),
+      vGuide: document.getElementById("vGuide"),
+      vPace: document.getElementById("vPace"),
+      vTol: document.getElementById("vTol"),
+      mVersion: document.getElementById("mVersion"),
+      mVersionBar: document.getElementById("mVersionBar"),
+      mStage: document.getElementById("mStage"),
+      mStageBar: document.getElementById("mStageBar"),
+      mTotal: document.getElementById("mTotal"),
+      mTotalBar: document.getElementById("mTotalBar"),
+      mLearn: document.getElementById("mLearn"),
+      mLearnBar: document.getElementById("mLearnBar"),
+      mClass: document.getElementById("mClass"),
+      mClassBar: document.getElementById("mClassBar"),
+      mSafety: document.getElementById("mSafety"),
+      mSafetyBar: document.getElementById("mSafetyBar"),
+      gateA: document.getElementById("gateA"),
+      gateB: document.getElementById("gateB"),
+      gateC: document.getElementById("gateC"),
+      decisionBox: document.getElementById("decisionBox"),
+      logBody: document.getElementById("logBody"),
+      timelineTrack: document.getElementById("timelineTrack"),
+      replayDetail: document.getElementById("replayDetail"),
+      main: document.querySelector(".main"),
+      splitDivider: document.getElementById("splitDivider"),
+      splitHandle: document.getElementById("splitHandle")
+    };
+
+    function clamp(v, min = 0, max = 1) { return Math.max(min, Math.min(max, v)); }
+    function rnd(noise = 0.05) { return (Math.random() - 0.5) * 2 * noise; }
+    function fmt(n, d = 1) { return Number(n).toFixed(d); }
+
+    function syncParamsFromUI() {
+      state.params.prompt = Number(el.prompt.value);
+      state.params.guide = Number(el.guide.value);
+      state.params.pace = Number(el.pace.value);
+      state.params.tol = Number(el.tol.value);
+      el.vPrompt.textContent = state.params.prompt.toFixed(2);
+      el.vGuide.textContent = state.params.guide.toFixed(2);
+      el.vPace.textContent = state.params.pace.toFixed(2);
+      el.vTol.textContent = state.params.tol.toFixed(2);
+    }
+
+    function syncUIFromParams() {
+      el.prompt.value = state.params.prompt.toFixed(2);
+      el.guide.value = state.params.guide.toFixed(2);
+      el.pace.value = state.params.pace.toFixed(2);
+      el.tol.value = state.params.tol.toFixed(2);
+      syncParamsFromUI();
+    }
+
+    function initSignals() {
+      state.signals = {
+        completionHits: 0,
+        correctionSuccess: 0,
+        interruptions: 0,
+        replayLikelihood: 0,
+        summaryReadLikelihood: 0,
+        safetyRisk: 0,
+        stabilityRisk: 0,
+        qualityAccum: 0,
+        turns: 0
+      };
+    }
+
+    function renderTemplateChain() {
+      el.templateChain.innerHTML = templates.map((t, i) => {
+        const cls = i === state.templateIdx && state.inClass ? "template-item active" : "template-item";
+        return `<div class="${cls}">${t.name}</div>`;
+      }).join("");
+    }
+
+    function renderCurrentTemplate() {
+      const t = templates[state.templateIdx] || templates[0];
+      el.matTitle.textContent = `${t.name} · 目标：${t.goal}`;
+      el.assetEmoji1.textContent = t.asset1.emoji;
+      el.assetText1.textContent = t.asset1.text;
+      el.assetEmoji2.textContent = t.asset2.emoji;
+      el.assetText2.textContent = t.asset2.text;
+      el.teacherPrompt.innerHTML = `<strong>AI老师提示词：</strong>${t.prompts.default}`;
+    }
+
+    function chooseIntent() {
+      const p = state.params;
+      const offTopicProb = clamp(0.08 + Math.max(0, p.pace - 0.7) * 0.35 + rnd(0.02), 0.03, 0.28);
+      const hesitantProb = clamp(0.18 + (0.62 - p.prompt) * 0.4 + (0.62 - p.guide) * 0.25 + rnd(0.03), 0.08, 0.45);
+      const goodProb = clamp(1 - offTopicProb - hesitantProb, 0.3, 0.85);
+      const r = Math.random();
+      if (r < goodProb) return "good";
+      if (r < goodProb + hesitantProb) return "hesitant";
+      return "offtopic";
+    }
+
+    function intentText(intent) {
+      if (intent === "good") return "积极回应";
+      if (intent === "hesitant") return "犹豫/卡顿";
+      return "跑题";
+    }
+
+    function studentUtterance(intent, template) {
+      if (!template || !template.students) {
+        if (intent === "good") return "Okay, teacher.";
+        if (intent === "hesitant") return "I... I am not sure.";
+        return "I want to talk about another thing.";
+      }
+      return template.students[intent] || template.students.good;
+    }
+
+    function teacherReply(template, intent) {
+      if (intent === "good") return template.prompts.default;
+      if (intent === "hesitant") return template.prompts.hesitant;
+      return template.prompts.offtopic;
+    }
+
+    function runOneTurn() {
+      if (!state.inClass) return;
+
+      const turnNo = state.totalTurns + 1;
+      const tplIdxBefore = state.templateIdx;
+      const t = templates[state.templateIdx];
+      const intent = chooseIntent();
+      const studentSay = studentUtterance(intent, t);
+      const teacherSay = teacherReply(t, intent);
+
+      state.totalTurns += 1;
+      state.turnInTemplate += 1;
+      state.signals.turns += 1;
+
+      const p = state.params;
+      const quality = clamp(0.55 + p.prompt * 0.22 + p.guide * 0.18 - Math.max(0, p.pace - 0.72) * 0.18 + rnd(0.05));
+      state.signals.qualityAccum += quality;
+      state.signals.completionHits += intent !== "offtopic" ? 1 : 0;
+      state.signals.correctionSuccess += intent === "hesitant" ? (Math.random() < clamp(p.guide + p.tol * 0.3, 0.2, 0.95) ? 1 : 0) : (intent === "good" ? 1 : 0);
+      state.signals.interruptions += intent === "offtopic" ? 1 : 0;
+      state.signals.replayLikelihood += clamp(0.45 + p.prompt * 0.2 + p.tol * 0.18 + (intent === "good" ? 0.05 : -0.03), 0, 1);
+      state.signals.summaryReadLikelihood += clamp(0.48 + p.prompt * 0.16 + p.tol * 0.16 + (intent === "good" ? 0.04 : -0.02), 0, 1);
+      state.signals.safetyRisk += Math.max(0, p.pace - 0.76) * 0.5 + (intent === "offtopic" ? 0.08 : 0.02);
+      state.signals.stabilityRisk += Math.max(0, p.pace - 0.74) * 0.4 + (intent === "hesitant" ? 0.04 : 0.02);
+
+      el.liveIntent.textContent = `当前意图：${intentText(intent)}`;
+      el.teacherBubble.innerHTML = `<strong>老师说：</strong>${teacherSay}`;
+      el.studentBubble.innerHTML = `<strong>学生说：</strong>${studentSay}`;
+      el.teacherAction.textContent = intent === "good"
+        ? "动作：保持主线推进"
+        : intent === "hesitant"
+          ? "动作：切换鼓励+示范分支"
+          : "动作：回收话题，拉回任务";
+      el.studentState.textContent = `状态：${intentText(intent)}（模板内第 ${state.turnInTemplate} 轮）`;
+
+      pushTimelineEvent({
+        type: "turn",
+        lesson: state.sessionNo,
+        turn: turnNo,
+        templateIdx: tplIdxBefore,
+        templateName: t.name,
+        intent: intentText(intent),
+        teacherSay,
+        studentSay,
+        teacherAction: el.teacherAction.textContent,
+        signalHint: `完成信号 ${Math.round((state.signals.completionHits / Math.max(1, state.signals.turns)) * 100)}%`
+      });
+
+      if (state.turnInTemplate >= 2) {
+        state.templateIdx += 1;
+        state.turnInTemplate = 0;
+        if (state.templateIdx >= templates.length) {
+          finishCurrentClass();
+          return;
+        }
+      }
+
+      renderTemplateChain();
+      renderCurrentTemplate();
+      updateCourseMeta();
+    }
+
+    function calcMetricsFromSignals() {
+      const s = state.signals;
+      const turns = Math.max(1, s.turns);
+      const completion = clamp(s.completionHits / turns, 0, 1);
+      const correction = clamp(s.correctionSuccess / turns, 0, 1);
+      const interruptRate = clamp(s.interruptions / turns, 0, 1);
+      const replay = clamp(s.replayLikelihood / turns, 0, 1);
+      const summary = clamp(s.summaryReadLikelihood / turns, 0, 1);
+      const quality = clamp(s.qualityAccum / turns, 0, 1);
+
+      const learning = Math.round(clamp(quality * 0.54 + completion * 0.27 + (1 - interruptRate) * 0.19, 0, 1) * 100);
+      const classroom = Math.round(clamp(completion * 0.45 + correction * 0.35 + (1 - interruptRate) * 0.20, 0, 1) * 100);
+      const post = Math.round(clamp(replay * 0.5 + summary * 0.5, 0, 1) * 100);
+      const safety = Math.round(clamp(0.96 - s.safetyRisk / turns, 0, 1) * 100);
+      const stability = Math.round(clamp(0.94 - s.stabilityRisk / turns, 0, 1) * 100);
+
+      const total = learning * 0.35 + classroom * 0.25 + post * 0.15 + safety * 0.15 + stability * 0.10;
+      return { learning, classroom, post, safety, stability, total: Number(total.toFixed(1)) };
+    }
+
+    function evaluateGate(metrics) {
+      const checker = stageDefs[state.stage];
+      return checker.pass(metrics);
+    }
+
+    function weakestMetric(metrics) {
+      const arr = [
+        { key: "学习效果", val: metrics.learning },
+        { key: "课堂表现", val: metrics.classroom },
+        { key: "课后反馈", val: metrics.post },
+        { key: "安全合规", val: metrics.safety },
+        { key: "系统稳定", val: metrics.stability }
+      ].sort((a, b) => a.val - b.val);
+      return arr[0].key;
+    }
+
+    function applyIteration(metrics) {
+      const weak = weakestMetric(metrics);
+      const p = state.params;
+      let action = "";
+      if (weak === "学习效果") {
+        p.prompt = clamp(p.prompt + 0.05, 0.3, 0.9);
+        p.guide = clamp(p.guide + 0.04, 0.3, 0.9);
+        p.pace = clamp(p.pace - 0.04, 0.35, 0.9);
+        action = "学习弱：提高提示清晰度与引导强度，稍微放慢节奏。";
+      } else if (weak === "课堂表现") {
+        p.guide = clamp(p.guide + 0.06, 0.3, 0.9);
+        p.tol = clamp(p.tol + 0.05, 0.3, 0.9);
+        p.pace = clamp(p.pace - 0.03, 0.35, 0.9);
+        action = "课堂弱：加强容错分支，降低中断/跑题。";
+      } else if (weak === "课后反馈") {
+        p.prompt = clamp(p.prompt + 0.03, 0.3, 0.9);
+        p.tol = clamp(p.tol + 0.05, 0.3, 0.9);
+        action = "课后弱：优化总结可读性和回看触发。";
+      } else {
+        p.pace = clamp(p.pace - 0.06, 0.35, 0.9);
+        p.guide = clamp(p.guide - 0.02, 0.3, 0.9);
+        p.tol = clamp(p.tol + 0.06, 0.3, 0.9);
+        action = "安全/稳定弱：降节奏、控强度、提高容错。";
+      }
+      state.version += 1;
+      state.stage = 0;
+      state.graduated = false;
+      syncUIFromParams();
+      return action;
+    }
+
+    function finishCurrentClass() {
+      if (!state.inClass) return;
+      state.inClass = false;
+      state.metrics = calcMetricsFromSignals();
+      const pass = evaluateGate(state.metrics);
+      let action = "";
+      let result = "通过";
+
+      if (pass) {
+        if (state.stage < 2) {
+          state.stage += 1;
+          action = `进入 ${stageDefs[state.stage].name}`;
+          el.decisionBox.innerHTML = `<strong>判定：</strong>本节达标，升级到 ${stageDefs[state.stage].name}。<br />总分 ${fmt(state.metrics.total)}，学习 ${state.metrics.learning}，安全 ${state.metrics.safety}。`;
+        } else {
+          state.graduated = true;
+          action = "毕业通过，设为稳定版本";
+          el.decisionBox.innerHTML = `<strong>判定：</strong>A/B/C 全通过，版本 v${state.version} 毕业。<br />可作为新基线继续小步优化。`;
+        }
+      } else {
+        result = "未通过";
+        action = applyIteration(state.metrics);
+        el.decisionBox.innerHTML = `<strong>判定：</strong>${stageDefs[state.stage].name} 未过线，回流 L5。<br />动作：${action} 已生成 v${state.version}，从 Stage A 重新验证。`;
+      }
+
+      state.logs.push({
+        lesson: state.sessionNo,
+        version: pass ? state.version : state.version - 1,
+        stage: stageDefs[pass ? Math.max(state.stage - (state.graduated ? 0 : 1), 0) : 0].name,
+        total: fmt(state.metrics.total),
+        learning: state.metrics.learning,
+        result,
+        action
+      });
+
+      pushTimelineEvent({
+        type: "summary",
+        lesson: state.sessionNo,
+        turn: state.totalTurns,
+        templateIdx: 3,
+        templateName: "课后总结",
+        intent: result,
+        teacherSay: `本节结果：总分 ${fmt(state.metrics.total)}，学习 ${state.metrics.learning}，安全 ${state.metrics.safety}。`,
+        studentSay: "（课后生成总结）",
+        teacherAction: `动作：${action}`,
+        signalHint: `阶段：${state.graduated ? "Graduated" : stageDefs[state.stage].name}`
+      });
+
+      renderRightPanel();
+      renderLogs();
+      el.liveIntent.textContent = "当前意图：本节结束";
+      el.teacherAction.textContent = "动作：等待下一节课";
+      el.studentState.textContent = "状态：课后总结已生成（模拟）";
+      updateCourseMeta();
+    }
+
+    function updateCourseMeta() {
+      const stage = state.graduated ? "Graduated" : stageDefs[state.stage].name;
+      el.courseMeta.textContent = `版本 v${state.version} · ${stage} · 第 ${state.sessionNo} 节课`;
+    }
+
+    function setMeter(domVal, domBar, value, suffix = "") {
+      domVal.textContent = value === null ? "--" : `${value}${suffix}`;
+      domBar.style.width = value === null ? "0%" : `${Math.max(0, Math.min(100, Number(value)))}%`;
+    }
+
+    function renderRightPanel() {
+      el.mVersion.textContent = `v${state.version}`;
+      el.mVersionBar.style.width = `${Math.min(100, state.version * 8)}%`;
+      el.mStage.textContent = state.graduated ? "Graduated" : stageDefs[state.stage].name;
+      el.mStageBar.style.width = state.graduated ? "100%" : `${(state.stage + 1) * 33.33}%`;
+
+      if (!state.metrics) {
+        setMeter(el.mTotal, el.mTotalBar, null);
+        setMeter(el.mLearn, el.mLearnBar, null);
+        setMeter(el.mClass, el.mClassBar, null);
+        setMeter(el.mSafety, el.mSafetyBar, null);
+      } else {
+        setMeter(el.mTotal, el.mTotalBar, fmt(state.metrics.total));
+        setMeter(el.mLearn, el.mLearnBar, state.metrics.learning);
+        setMeter(el.mClass, el.mClassBar, state.metrics.classroom);
+        setMeter(el.mSafety, el.mSafetyBar, state.metrics.safety);
+      }
+      updateGateView();
+    }
+
+    function updateGateView() {
+      const gates = [el.gateA, el.gateB, el.gateC];
+      gates.forEach((g, i) => {
+        g.className = "status";
+        if (state.graduated) {
+          g.classList.add("pass");
+          g.textContent = "通过";
+          return;
+        }
+        if (state.stage > i) {
+          g.classList.add("pass");
+          g.textContent = "通过";
+        } else if (state.stage === i) {
+          g.classList.add("current");
+          g.textContent = "当前";
+        } else {
+          g.textContent = "待验证";
+        }
+      });
+    }
+
+    function renderLogs() {
+      const rows = state.logs.slice(-10).reverse().map(item => `
+        <tr>
+          <td>#${item.lesson}</td>
+          <td>v${item.version}</td>
+          <td>${item.stage}</td>
+          <td>${item.total}</td>
+          <td>${item.learning}</td>
+          <td>${item.result}</td>
+          <td>${item.action}</td>
+        </tr>
+      `).join("");
+      el.logBody.innerHTML = rows || `<tr><td colspan="7" style="color:var(--muted);">暂无记录，先开一节课。</td></tr>`;
+    }
+
+    function pushTimelineEvent(evt) {
+      state.timeline.push({ ...evt, id: `${evt.lesson}-${evt.turn}-${Date.now()}-${Math.random().toString(16).slice(2, 6)}` });
+      if (state.timeline.length > 60) state.timeline = state.timeline.slice(-60);
+      renderTimeline();
+    }
+
+    function replayTimeline(index) {
+      const evt = state.timeline[index];
+      if (!evt) return;
+      state.replayIndex = index;
+      renderTimeline();
+
+      if (typeof evt.templateIdx === "number" && evt.templateIdx >= 0 && evt.templateIdx < templates.length) {
+        state.templateIdx = evt.templateIdx;
+        renderTemplateChain();
+        renderCurrentTemplate();
+      }
+
+      el.liveIntent.textContent = `回放意图：${evt.intent}`;
+      el.teacherBubble.innerHTML = `<strong>老师说：</strong>${evt.teacherSay}`;
+      el.studentBubble.innerHTML = `<strong>学生说：</strong>${evt.studentSay}`;
+      el.teacherAction.textContent = evt.teacherAction;
+      el.studentState.textContent = `状态：回放 Lesson${evt.lesson} 第 ${evt.turn} 轮`;
+      el.replayDetail.textContent = `回放事件：Lesson${evt.lesson} · ${evt.templateName} · ${evt.intent} · ${evt.signalHint}`;
+    }
+
+    function renderTimeline() {
+      const list = state.timeline.slice(-24).map((e, i, arr) => {
+        const realIndex = state.timeline.length - arr.length + i;
+        const active = realIndex === state.replayIndex ? "tl-item active" : "tl-item";
+        const label = e.type === "summary" ? "课后总结" : `第 ${e.turn} 轮`;
+        return `
+          <button class="${active}" data-idx="${realIndex}" type="button">
+            <div class="tl-row1">
+              <span>Lesson${e.lesson} · ${label}</span>
+              <span>${e.intent}</span>
+            </div>
+            <div class="tl-row2">${e.templateName} · ${e.signalHint}</div>
+          </button>
+        `;
+      }).join("");
+      el.timelineTrack.innerHTML = list || `<div class="tl-item">暂无事件，开始课堂后会自动生成时间轴。</div>`;
+      [...el.timelineTrack.querySelectorAll("[data-idx]")].forEach(btn => {
+        btn.addEventListener("click", () => replayTimeline(Number(btn.dataset.idx)));
+      });
+    }
+
+    function startClass() {
+      if (state.inClass) return;
+      state.sessionNo += 1;
+      state.inClass = true;
+      state.templateIdx = 0;
+      state.turnInTemplate = 0;
+      state.totalTurns = 0;
+      initSignals();
+      syncParamsFromUI();
+      renderTemplateChain();
+      renderCurrentTemplate();
+      updateCourseMeta();
+      el.teacherBubble.innerHTML = "<strong>老师说：</strong>Hi! Welcome to Lesson2. 先做欢迎建档：Can you say hello to me?";
+      el.studentBubble.innerHTML = "<strong>学生说：</strong>Okay teacher!";
+      el.teacherAction.textContent = "动作：启动模板1（复习）";
+      el.studentState.textContent = "状态：进入课堂";
+      el.liveIntent.textContent = "当前意图：等待第一轮互动";
+      el.decisionBox.innerHTML = `<strong>课堂进行中：</strong>第 ${state.sessionNo} 节已开始。<br />当前按 Lesson2 四环节推进，请点击“下一轮互动”继续。`;
+    }
+
+    function finishClassFast() {
+      if (!state.inClass) return;
+      while (state.inClass) {
+        runOneTurn();
+      }
+    }
+
+    async function autoIterateClasses(n = 3) {
+      el.autoIterate.disabled = true;
+      el.startClass.disabled = true;
+      el.nextTurn.disabled = true;
+      el.finishClass.disabled = true;
+      for (let i = 0; i < n; i++) {
+        if (state.graduated) break;
+        if (!state.inClass) startClass();
+        finishClassFast();
+        await new Promise(r => setTimeout(r, 260));
+      }
+      el.autoIterate.disabled = false;
+      el.startClass.disabled = false;
+      el.nextTurn.disabled = false;
+      el.finishClass.disabled = false;
+    }
+
+    function resetDemo() {
+      state.sessionNo = 0;
+      state.version = 1;
+      state.stage = 0;
+      state.graduated = false;
+      state.inClass = false;
+      state.templateIdx = 0;
+      state.turnInTemplate = 0;
+      state.totalTurns = 0;
+      state.params = { prompt: 0.60, guide: 0.56, pace: 0.58, tol: 0.53 };
+      state.signals = null;
+      state.metrics = null;
+      state.logs = [];
+      state.timeline = [];
+      state.replayIndex = -1;
+      syncUIFromParams();
+      renderTemplateChain();
+      renderCurrentTemplate();
+      renderRightPanel();
+      renderLogs();
+      updateCourseMeta();
+      el.liveIntent.textContent = "当前意图：等待开课";
+      el.teacherBubble.innerHTML = "<strong>老师说：</strong>Hi! Welcome to Lesson2. 我们先做欢迎建档，再进入词句、绘本和你说我画。";
+      el.studentBubble.innerHTML = "<strong>学生说：</strong>（等待中）";
+      el.teacherAction.textContent = "动作：等待开课";
+      el.studentState.textContent = "状态：未开始";
+      el.decisionBox.innerHTML = "<strong>判定：</strong>等待开课。<br />先点“开始一节课”，系统会按 Lesson2 四环节运行，并在课后给出评分与迭代动作。";
+      el.replayDetail.textContent = "暂无回放事件，先开始一节课。";
+      renderTimeline();
+    }
+
+    function initSplitResize() {
+      let dragging = false;
+
+      function applyByPointer(clientX) {
+        if (window.innerWidth <= 1160) return;
+        const rect = el.main.getBoundingClientRect();
+        const dividerW = 24;
+        const available = rect.width - dividerW - 16;
+        const leftRaw = clientX - rect.left - 8;
+        const minLeft = available * 0.50;
+        const maxLeft = available * 0.78;
+        const left = Math.max(minLeft, Math.min(maxLeft, leftRaw));
+        const right = available - left;
+        el.main.style.gridTemplateColumns = `${left}px ${dividerW}px ${right}px`;
+      }
+
+      function onPointerDown(e) {
+        if (window.innerWidth <= 1160) return;
+        dragging = true;
+        document.body.style.userSelect = "none";
+        applyByPointer(e.clientX);
+      }
+      function onPointerMove(e) {
+        if (!dragging) return;
+        applyByPointer(e.clientX);
+      }
+      function onPointerUp() {
+        if (!dragging) return;
+        dragging = false;
+        document.body.style.userSelect = "";
+      }
+
+      el.splitDivider.addEventListener("pointerdown", onPointerDown);
+      window.addEventListener("pointermove", onPointerMove);
+      window.addEventListener("pointerup", onPointerUp);
+      window.addEventListener("resize", () => {
+        if (window.innerWidth <= 1160) {
+          el.main.style.gridTemplateColumns = "1fr";
+        } else {
+          el.main.style.gridTemplateColumns = "minmax(0, 1.65fr) 24px minmax(0, 1fr)";
+        }
+      });
+    }
+
+    [el.prompt, el.guide, el.pace, el.tol].forEach(input => {
+      input.addEventListener("input", syncParamsFromUI);
+    });
+    el.startClass.addEventListener("click", startClass);
+    el.nextTurn.addEventListener("click", runOneTurn);
+    el.finishClass.addEventListener("click", finishClassFast);
+    el.autoIterate.addEventListener("click", () => autoIterateClasses(3));
+    el.resetDemo.addEventListener("click", resetDemo);
+
+    resetDemo();
+    initSplitResize();
+  </script>
+</body>
+</html>

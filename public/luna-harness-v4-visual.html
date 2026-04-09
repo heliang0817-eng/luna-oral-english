@@ -1,0 +1,1600 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Luna口语 · 自迭代Harness架构（V4）可视化</title>
+  <style>
+    :root {
+      --bg: oklch(0.97 0.015 75);
+      --paper: oklch(0.99 0.01 70);
+      --text: oklch(0.26 0.025 65);
+      --muted: oklch(0.56 0.03 70);
+      --line: oklch(0.86 0.02 70);
+      --terracotta: oklch(0.67 0.13 38);
+      --sage: oklch(0.72 0.09 155);
+      --oat: oklch(0.95 0.02 80);
+      --sky: oklch(0.76 0.07 235);
+      --gold: oklch(0.88 0.09 85);
+      --danger: oklch(0.65 0.16 28);
+      --ok: oklch(0.7 0.12 160);
+      --radius-lg: 22px;
+      --radius-md: 16px;
+      --radius-sm: 12px;
+      --shadow: 0 12px 40px color-mix(in oklch, var(--terracotta) 12%, transparent);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      color: var(--text);
+      background:
+        radial-gradient(1400px 680px at -10% -10%, color-mix(in oklch, var(--gold) 22%, transparent), transparent 58%),
+        radial-gradient(1400px 860px at 120% 0%, color-mix(in oklch, var(--sky) 18%, transparent), transparent 60%),
+        var(--bg);
+      font-family: "Nunito", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      line-height: 1.55;
+      letter-spacing: 0.01em;
+    }
+
+    .wrap {
+      width: min(1200px, calc(100vw - 2rem));
+      margin: 2rem auto 4rem;
+    }
+
+    .hero {
+      background: linear-gradient(145deg, color-mix(in oklch, var(--paper) 92%, var(--oat)), var(--paper));
+      border: 1px solid var(--line);
+      border-radius: calc(var(--radius-lg) + 8px);
+      box-shadow: var(--shadow);
+      padding: clamp(1.5rem, 2.7vw, 2.7rem);
+      position: relative;
+      overflow: hidden;
+    }
+    .hero::after {
+      content: "";
+      position: absolute;
+      right: -80px;
+      top: -100px;
+      width: 280px;
+      height: 280px;
+      border-radius: 50%;
+      background: radial-gradient(circle, color-mix(in oklch, var(--terracotta) 36%, transparent), transparent 70%);
+      pointer-events: none;
+    }
+
+    .badge {
+      display: inline-flex;
+      gap: 0.45rem;
+      align-items: center;
+      padding: 0.35rem 0.82rem;
+      border-radius: 999px;
+      background: color-mix(in oklch, var(--gold) 28%, var(--paper));
+      border: 1px solid color-mix(in oklch, var(--gold) 42%, var(--line));
+      font-size: 0.86rem;
+      color: color-mix(in oklch, var(--text) 72%, var(--terracotta));
+      font-weight: 700;
+    }
+
+    h1 {
+      margin: 0.95rem 0 0.35rem;
+      font-size: clamp(1.7rem, 3.8vw, 2.6rem);
+      line-height: 1.16;
+      letter-spacing: 0.01em;
+    }
+    .sub {
+      margin: 0;
+      color: var(--muted);
+      font-size: clamp(0.95rem, 1.7vw, 1.05rem);
+      max-width: 76ch;
+    }
+
+    .chips {
+      margin-top: 1rem;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.55rem;
+    }
+    .chip {
+      border: 1px solid var(--line);
+      background: color-mix(in oklch, var(--paper) 90%, var(--sky));
+      padding: 0.34rem 0.62rem;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      color: color-mix(in oklch, var(--text) 80%, var(--sky));
+      font-weight: 700;
+    }
+
+    .section {
+      margin-top: 1.3rem;
+      background: var(--paper);
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--line);
+      padding: clamp(1.1rem, 2.2vw, 1.5rem);
+    }
+    .section h2 {
+      margin: 0 0 0.2rem;
+      font-size: 1.22rem;
+    }
+    .section .hint {
+      margin: 0 0 0.95rem;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    .flow {
+      display: grid;
+      grid-template-columns: repeat(8, minmax(120px, 1fr));
+      gap: 0.55rem;
+      align-items: center;
+    }
+    .flow-item {
+      background: color-mix(in oklch, var(--oat) 70%, var(--paper));
+      border: 1px solid var(--line);
+      border-radius: var(--radius-sm);
+      min-height: 92px;
+      padding: 0.7rem 0.68rem;
+      position: relative;
+    }
+    .flow-item:not(:last-child)::after {
+      content: "→";
+      position: absolute;
+      right: -0.44rem;
+      top: 50%;
+      transform: translate(50%, -50%);
+      color: color-mix(in oklch, var(--text) 30%, var(--terracotta));
+      font-weight: 800;
+    }
+    .flow-k {
+      font-size: 0.74rem;
+      color: var(--muted);
+      margin-bottom: 0.22rem;
+      font-weight: 700;
+    }
+    .flow-v {
+      font-size: 0.88rem;
+      font-weight: 800;
+      line-height: 1.3;
+    }
+
+    .layers {
+      display: grid;
+      grid-template-columns: 230px 1fr;
+      gap: 1rem;
+    }
+    .layer-nav {
+      display: grid;
+      gap: 0.48rem;
+      align-content: start;
+    }
+    .layer-btn {
+      text-align: left;
+      border: 1px solid var(--line);
+      background: color-mix(in oklch, var(--paper) 90%, var(--sage));
+      color: color-mix(in oklch, var(--text) 84%, var(--sage));
+      border-radius: 12px;
+      padding: 0.62rem 0.72rem;
+      font-size: 0.89rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 160ms ease-out, background 160ms ease-out;
+    }
+    .layer-btn:hover { transform: translateX(2px); }
+    .layer-btn.active {
+      background: color-mix(in oklch, var(--sage) 30%, var(--paper));
+      border-color: color-mix(in oklch, var(--sage) 50%, var(--line));
+    }
+    .layer-panel {
+      border: 1px solid var(--line);
+      border-radius: var(--radius-md);
+      background: linear-gradient(170deg, var(--paper), color-mix(in oklch, var(--oat) 38%, var(--paper)));
+      padding: 1rem;
+    }
+    .layer-title {
+      margin: 0;
+      font-size: 1.08rem;
+    }
+    .layer-desc {
+      margin: 0.3rem 0 0.9rem;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+    .relation-strip {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: color-mix(in oklch, var(--paper) 92%, var(--oat));
+      padding: 0.5rem 0.58rem;
+      margin-bottom: 0.72rem;
+    }
+    .relation-title {
+      font-size: 0.76rem;
+      color: var(--muted);
+      font-weight: 800;
+      margin-bottom: 0.36rem;
+    }
+    .relation-flow {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.28rem;
+    }
+    .relation-node {
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 0.14rem 0.48rem;
+      font-size: 0.76rem;
+      font-weight: 800;
+      background: color-mix(in oklch, var(--paper) 90%, var(--sky));
+      color: color-mix(in oklch, var(--text) 84%, var(--sky));
+      white-space: nowrap;
+    }
+    .relation-node.current {
+      background: color-mix(in oklch, var(--paper) 84%, var(--terracotta));
+      color: color-mix(in oklch, var(--text) 88%, var(--terracotta));
+      border-color: color-mix(in oklch, var(--terracotta) 42%, var(--line));
+    }
+    .relation-arrow {
+      font-size: 0.82rem;
+      font-weight: 900;
+      color: color-mix(in oklch, var(--text) 40%, var(--terracotta));
+    }
+    .relation-loop {
+      margin-top: 0.4rem;
+      font-size: 0.78rem;
+      color: color-mix(in oklch, var(--text) 78%, var(--muted));
+      font-weight: 700;
+    }
+    .kv {
+      display: grid;
+      gap: 0.58rem;
+    }
+    .mini-flow {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+      margin: 0.1rem 0 0.9rem;
+      align-items: center;
+    }
+    .mini-step {
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 0.22rem 0.55rem;
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: color-mix(in oklch, var(--text) 88%, var(--sage));
+      background: color-mix(in oklch, var(--paper) 90%, var(--sage));
+      white-space: nowrap;
+    }
+    .mini-arrow {
+      font-size: 0.84rem;
+      color: color-mix(in oklch, var(--text) 44%, var(--terracotta));
+      font-weight: 900;
+    }
+    .kv-item {
+      padding: 0.62rem 0.72rem;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background: color-mix(in oklch, var(--paper) 82%, var(--sky));
+      font-size: 0.88rem;
+    }
+    .kv-item strong { color: color-mix(in oklch, var(--text) 84%, var(--terracotta)); }
+    .kv-item.lesson {
+      background: color-mix(in oklch, var(--paper) 78%, var(--gold));
+      border-color: color-mix(in oklch, var(--gold) 45%, var(--line));
+    }
+    .example-card {
+      margin-top: 0.7rem;
+      border: 1px dashed color-mix(in oklch, var(--terracotta) 42%, var(--line));
+      border-radius: 12px;
+      background: color-mix(in oklch, var(--paper) 82%, var(--gold));
+      padding: 0.58rem 0.68rem;
+    }
+    .example-card .tag {
+      font-size: 0.74rem;
+      font-weight: 800;
+      color: color-mix(in oklch, var(--text) 84%, var(--terracotta));
+      margin-bottom: 0.2rem;
+    }
+    .example-card .txt {
+      font-size: 0.84rem;
+      color: color-mix(in oklch, var(--text) 88%, var(--muted));
+      line-height: 1.38;
+      margin: 0;
+    }
+    .kv-head {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin-bottom: 0.36rem;
+    }
+    .kv-index {
+      min-width: 1.42rem;
+      height: 1.42rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: color-mix(in oklch, var(--paper) 90%, var(--oat));
+      font-size: 0.72rem;
+      color: var(--muted);
+      font-weight: 800;
+    }
+    .kv-body {
+      color: color-mix(in oklch, var(--text) 88%, var(--muted));
+      line-height: 1.4;
+      font-size: 0.84rem;
+    }
+    .kv-text {
+      margin: 0;
+    }
+    .kv-list {
+      margin: 0;
+      padding-left: 1rem;
+    }
+    .kv-list li {
+      margin: 0.18rem 0;
+      font-size: 0.82rem;
+      color: color-mix(in oklch, var(--text) 88%, var(--muted));
+    }
+    .kv-flow {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.28rem;
+    }
+    .kv-flow-step {
+      border: 1px solid var(--line);
+      background: color-mix(in oklch, var(--paper) 90%, var(--sage));
+      color: color-mix(in oklch, var(--text) 88%, var(--sage));
+      border-radius: 999px;
+      padding: 0.16rem 0.44rem;
+      font-size: 0.76rem;
+      font-weight: 800;
+      line-height: 1.2;
+      white-space: nowrap;
+    }
+    .kv-flow-arrow {
+      font-size: 0.78rem;
+      color: color-mix(in oklch, var(--text) 44%, var(--terracotta));
+      font-weight: 900;
+      margin: 0 0.04rem;
+    }
+
+    .layer-diagram {
+      border: 1px solid var(--line);
+      border-radius: var(--radius-md);
+      background: linear-gradient(170deg, var(--paper), color-mix(in oklch, var(--oat) 34%, var(--paper)));
+      padding: 0.92rem;
+      margin-bottom: 0.9rem;
+    }
+    .diagram-legend {
+      margin-top: 0.58rem;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.44rem;
+    }
+    .legend-chip {
+      border: 1px dashed color-mix(in oklch, var(--terracotta) 44%, var(--line));
+      background: color-mix(in oklch, var(--paper) 87%, var(--terracotta));
+      border-radius: 999px;
+      padding: 0.26rem 0.58rem;
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: color-mix(in oklch, var(--text) 84%, var(--terracotta));
+      white-space: nowrap;
+    }
+    .flow-notes {
+      margin-top: 0.64rem;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.55rem;
+    }
+    .flow-note {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 0.55rem 0.62rem;
+      background: color-mix(in oklch, var(--paper) 92%, var(--oat));
+      font-size: 0.82rem;
+      color: color-mix(in oklch, var(--text) 88%, var(--muted));
+      line-height: 1.38;
+    }
+    .flow-note .k {
+      display: inline-block;
+      font-weight: 800;
+      margin-right: 0.36rem;
+      color: #4d4540;
+    }
+    .flow-note.main .k { color: #59514b; }
+    .flow-note.score .k { color: #9e503a; }
+    .flow-note.release .k { color: #2f6e93; }
+    .flow-note.comp .k { color: #567a3a; }
+    .eng-diagram-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: color-mix(in oklch, var(--paper) 92%, var(--oat));
+      padding: 0.4rem;
+    }
+    .eng-diagram {
+      width: 1100px;
+      height: 640px;
+      position: relative;
+      border-radius: 12px;
+      background: #f7f4ef;
+      border: 1px solid color-mix(in oklch, var(--line) 92%, var(--paper));
+    }
+    .eng-zone {
+      position: absolute;
+      border: 1px solid color-mix(in oklch, var(--line) 90%, var(--paper));
+      border-radius: 14px;
+      background: #faf8f4;
+    }
+    .eng-zone.left { left: 16px; top: 56px; width: 520px; height: 560px; }
+    .eng-zone.right { left: 560px; top: 56px; width: 524px; height: 560px; }
+    .eng-zone-title {
+      position: absolute;
+      top: 10px;
+      left: 18px;
+      right: 18px;
+      border-radius: 999px;
+      border: 1px solid color-mix(in oklch, var(--line) 90%, var(--paper));
+      background: #efebe2;
+      text-align: center;
+      font-size: 0.79rem;
+      font-weight: 800;
+      color: #5a534c;
+      padding: 0.26rem 0.5rem;
+    }
+    .eng-zone.right .eng-zone-title {
+      background: #ecf1ea;
+    }
+    .eng-node {
+      position: absolute;
+      width: 430px;
+      border: 1px solid color-mix(in oklch, var(--line) 90%, var(--paper));
+      border-radius: 14px;
+      padding: 0.46rem 0.62rem 0.5rem;
+      background: #f3eee7;
+      cursor: pointer;
+      transition: transform 130ms ease-out, border-color 130ms ease-out, box-shadow 130ms ease-out;
+    }
+    .eng-node.right { background: #edf3eb; }
+    .eng-node:hover { transform: translateY(-1px); }
+    .eng-node.active {
+      border-color: color-mix(in oklch, var(--terracotta) 52%, var(--line));
+      box-shadow: 0 0 0 2px color-mix(in oklch, var(--terracotta) 18%, transparent);
+    }
+    .eng-node .id {
+      display: inline-flex;
+      border: 1px solid color-mix(in oklch, var(--line) 90%, var(--paper));
+      border-radius: 999px;
+      padding: 0.12rem 0.38rem;
+      font-size: 0.7rem;
+      font-weight: 800;
+      color: #7c736a;
+      margin-bottom: 0.16rem;
+    }
+    .eng-node .cn {
+      font-size: 1.02rem;
+      font-weight: 800;
+      color: #2f2b27;
+      line-height: 1.25;
+      margin-bottom: 0.06rem;
+    }
+    .eng-node .en {
+      font-size: 0.8rem;
+      color: #8a8178;
+      line-height: 1.2;
+      font-weight: 700;
+    }
+    .eng-edge-label {
+      position: absolute;
+      border-radius: 999px;
+      border: 1px solid color-mix(in oklch, var(--line) 90%, var(--paper));
+      background: #fffdf9;
+      font-size: 0.74rem;
+      font-weight: 800;
+      color: #5c544d;
+      padding: 0.14rem 0.42rem;
+      white-space: nowrap;
+    }
+    .eng-lines {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+
+    .compare-wrap {
+      border: 1px solid var(--line);
+      border-radius: var(--radius-md);
+      background: linear-gradient(168deg, var(--paper), color-mix(in oklch, var(--oat) 28%, var(--paper)));
+      padding: 0.9rem;
+    }
+    .compare-grid {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      gap: 0.7rem;
+      align-items: stretch;
+    }
+    .framework {
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 0.72rem;
+      background: color-mix(in oklch, var(--paper) 92%, var(--oat));
+    }
+    .framework h3 {
+      margin: 0 0 0.5rem;
+      font-size: 0.98rem;
+    }
+    .stack {
+      display: grid;
+      gap: 0.42rem;
+    }
+    .layer-bar {
+      border-radius: 11px;
+      border: 1px solid var(--line);
+      padding: 0.45rem 0.55rem;
+      font-size: 0.83rem;
+      font-weight: 800;
+      line-height: 1.3;
+      position: relative;
+      background: color-mix(in oklch, var(--paper) 88%, var(--sky));
+    }
+    .layer-bar small {
+      display: block;
+      margin-top: 0.1rem;
+      font-size: 0.73rem;
+      font-weight: 700;
+      color: var(--muted);
+    }
+    .layer-bar.claw { background: color-mix(in oklch, var(--paper) 90%, var(--sky)); }
+    .layer-bar.luna { background: color-mix(in oklch, var(--paper) 88%, var(--sage)); }
+
+    .bridge {
+      min-width: 80px;
+      display: grid;
+      place-items: center;
+      gap: 0.36rem;
+    }
+    .bridge-line {
+      width: 100%;
+      border-top: 2px dashed color-mix(in oklch, var(--terracotta) 56%, var(--line));
+      position: relative;
+    }
+    .bridge-line::after {
+      content: "↔";
+      position: absolute;
+      right: -0.4rem;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 0.88rem;
+      font-weight: 900;
+      color: color-mix(in oklch, var(--text) 44%, var(--terracotta));
+      background: var(--paper);
+      padding: 0 0.2rem;
+    }
+    .bridge-tag {
+      font-size: 0.72rem;
+      font-weight: 800;
+      color: color-mix(in oklch, var(--text) 78%, var(--terracotta));
+      background: color-mix(in oklch, var(--paper) 90%, var(--terracotta));
+      border: 1px dashed color-mix(in oklch, var(--terracotta) 50%, var(--line));
+      border-radius: 999px;
+      padding: 0.16rem 0.48rem;
+      white-space: nowrap;
+    }
+    .diff-grid {
+      margin-top: 0.75rem;
+      display: grid;
+      grid-template-columns: repeat(5, minmax(150px, 1fr));
+      gap: 0.5rem;
+    }
+    .diff-item {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 0.55rem;
+      background: color-mix(in oklch, var(--paper) 92%, var(--gold));
+    }
+    .diff-item .k {
+      font-size: 0.72rem;
+      color: var(--muted);
+      font-weight: 800;
+      margin-bottom: 0.2rem;
+    }
+    .diff-item .v {
+      font-size: 0.82rem;
+      line-height: 1.35;
+      font-weight: 700;
+    }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+    }
+    .card {
+      border: 1px solid var(--line);
+      border-radius: var(--radius-md);
+      background: color-mix(in oklch, var(--paper) 90%, var(--oat));
+      padding: 0.9rem;
+    }
+    .card h3 {
+      margin: 0 0 0.55rem;
+      font-size: 1.02rem;
+    }
+    ul {
+      margin: 0;
+      padding-left: 1.05rem;
+    }
+    li { margin: 0.32rem 0; }
+
+    .gate-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(190px, 1fr));
+      gap: 0.7rem;
+      margin-top: 0.7rem;
+    }
+    .gate {
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 0.78rem;
+      background: color-mix(in oklch, var(--paper) 88%, var(--gold));
+    }
+    .gate .k {
+      font-size: 0.8rem;
+      color: var(--muted);
+      font-weight: 700;
+      margin-bottom: 0.35rem;
+    }
+    .gate .v {
+      font-size: 1.25rem;
+      font-weight: 800;
+      line-height: 1.1;
+    }
+    .meter {
+      margin-top: 0.5rem;
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      overflow: hidden;
+      background: color-mix(in oklch, var(--line) 80%, var(--paper));
+    }
+    .meter > span {
+      display: block;
+      height: 100%;
+      background: linear-gradient(90deg, var(--sage), var(--terracotta));
+    }
+
+    .rule-box {
+      border: 1px dashed color-mix(in oklch, var(--terracotta) 45%, var(--line));
+      background: color-mix(in oklch, var(--paper) 80%, var(--terracotta));
+      border-radius: var(--radius-sm);
+      padding: 0.82rem 0.9rem;
+      margin-top: 0.65rem;
+      font-weight: 700;
+    }
+
+    .govern {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(200px, 1fr));
+      gap: 0.62rem;
+      margin-top: 0.62rem;
+    }
+    .govern .zone {
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      padding: 0.72rem;
+      position: relative;
+    }
+    .zone.allowed {
+      background: color-mix(in oklch, var(--paper) 90%, var(--sage));
+      border-top: 4px solid color-mix(in oklch, var(--sage) 66%, var(--line));
+    }
+    .zone.blocked {
+      background: color-mix(in oklch, var(--paper) 92%, var(--danger));
+      border-top: 4px solid color-mix(in oklch, var(--danger) 64%, var(--line));
+    }
+    .zone.manual {
+      background: color-mix(in oklch, var(--paper) 90%, var(--gold));
+      border-top: 4px solid color-mix(in oklch, var(--gold) 68%, var(--line));
+    }
+    .zone h4 {
+      margin: 0 0 0.4rem;
+      font-size: 0.92rem;
+      display: flex;
+      align-items: center;
+      gap: 0.34rem;
+    }
+    .zone.allowed h4::before {
+      content: "✅";
+      font-size: 0.82rem;
+    }
+    .zone.blocked h4::before {
+      content: "⛔";
+      font-size: 0.82rem;
+    }
+    .zone.manual h4::before {
+      content: "🧑‍🏫";
+      font-size: 0.82rem;
+    }
+    .zone li {
+      margin: 0.26rem 0;
+      line-height: 1.32;
+    }
+    .judge-flow {
+      margin-top: 0.62rem;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: color-mix(in oklch, var(--paper) 94%, var(--oat));
+      padding: 0.66rem;
+    }
+    .judge-title {
+      margin: 0 0 0.42rem;
+      font-size: 0.88rem;
+      font-weight: 850;
+    }
+    .judge-steps {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(170px, 1fr));
+      gap: 0.52rem;
+    }
+    .judge-step {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: color-mix(in oklch, var(--paper) 90%, var(--gold));
+      padding: 0.46rem;
+      position: relative;
+    }
+    .judge-step:not(:last-child)::after {
+      content: "→";
+      position: absolute;
+      right: -0.42rem;
+      top: 50%;
+      transform: translate(50%, -50%);
+      font-size: 0.92rem;
+      font-weight: 900;
+      color: color-mix(in oklch, var(--text) 45%, var(--terracotta));
+      background: var(--paper);
+      padding: 0 0.18rem;
+    }
+    .judge-step .s {
+      font-size: 0.72rem;
+      color: var(--muted);
+      font-weight: 800;
+      margin-bottom: 0.12rem;
+    }
+    .judge-step .q {
+      font-size: 0.8rem;
+      font-weight: 760;
+      line-height: 1.3;
+    }
+    .judge-step .a {
+      margin-top: 0.26rem;
+      font-size: 0.76rem;
+      color: color-mix(in oklch, var(--text) 86%, var(--muted));
+      line-height: 1.3;
+    }
+    .scenario-grid {
+      margin-top: 0.62rem;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 0.38rem;
+    }
+    .scenario {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: color-mix(in oklch, var(--paper) 92%, var(--oat));
+      padding: 0.5rem 0.56rem;
+      display: grid;
+      grid-template-columns: 98px 220px 1fr;
+      align-items: center;
+      gap: 0.42rem;
+    }
+    .scenario .t {
+      margin: 0;
+      font-size: 0.82rem;
+      font-weight: 800;
+    }
+    .scenario .d {
+      margin: 0;
+      font-size: 0.76rem;
+      color: color-mix(in oklch, var(--text) 84%, var(--muted));
+      line-height: 1.3;
+    }
+    .badge {
+      display: inline-block;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      padding: 0.12rem 0.42rem;
+      font-size: 0.68rem;
+      font-weight: 850;
+      margin-bottom: 0;
+      justify-self: start;
+    }
+    .badge.ok {
+      background: color-mix(in oklch, var(--paper) 86%, var(--sage));
+      color: color-mix(in oklch, var(--text) 82%, var(--sage));
+    }
+    .badge.warn {
+      background: color-mix(in oklch, var(--paper) 88%, var(--gold));
+      color: color-mix(in oklch, var(--text) 82%, var(--gold));
+    }
+    .badge.no {
+      background: color-mix(in oklch, var(--paper) 88%, var(--danger));
+      color: color-mix(in oklch, var(--text) 82%, var(--danger));
+    }
+
+    .l7-grid {
+      display: grid;
+      grid-template-columns: 1.1fr 1fr;
+      gap: 0.9rem;
+    }
+    .l7-card {
+      border: 1px solid var(--line);
+      border-radius: var(--radius-md);
+      background: color-mix(in oklch, var(--paper) 92%, var(--oat));
+      padding: 0.86rem;
+    }
+    .l7-card h3 {
+      margin: 0 0 0.45rem;
+      font-size: 1rem;
+    }
+    .l7-small {
+      margin: 0 0 0.6rem;
+      color: var(--muted);
+      font-size: 0.84rem;
+    }
+    .l7-kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(170px, 1fr));
+      gap: 0.56rem;
+      margin-top: 0.5rem;
+    }
+    .l7-kpi {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: color-mix(in oklch, var(--paper) 88%, var(--gold));
+      padding: 0.56rem;
+    }
+    .l7-kpi .k {
+      font-size: 0.75rem;
+      color: var(--muted);
+      font-weight: 800;
+      margin-bottom: 0.16rem;
+    }
+    .l7-kpi .v {
+      font-size: 1.1rem;
+      font-weight: 800;
+      color: color-mix(in oklch, var(--text) 84%, var(--terracotta));
+    }
+    .l7-data-list {
+      margin: 0;
+      padding-left: 1rem;
+    }
+    .l7-data-list li {
+      margin: 0.28rem 0;
+      line-height: 1.35;
+    }
+    .stage-track {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(120px, 1fr));
+      gap: 0.52rem;
+      margin-top: 0.55rem;
+    }
+    .stage {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: color-mix(in oklch, var(--paper) 90%, var(--sage));
+      padding: 0.52rem;
+    }
+    .stage .name {
+      font-size: 0.8rem;
+      font-weight: 800;
+      margin-bottom: 0.18rem;
+      color: color-mix(in oklch, var(--text) 84%, var(--sage));
+    }
+    .stage .meta {
+      font-size: 0.76rem;
+      color: var(--muted);
+      margin-bottom: 0.18rem;
+    }
+    .stage .gate {
+      font-size: 0.76rem;
+      line-height: 1.28;
+      color: color-mix(in oklch, var(--text) 86%, var(--muted));
+      margin: 0;
+    }
+    .l7-decision {
+      margin-top: 0.62rem;
+      border: 1px dashed color-mix(in oklch, var(--terracotta) 45%, var(--line));
+      border-radius: 12px;
+      background: color-mix(in oklch, var(--paper) 86%, var(--terracotta));
+      padding: 0.58rem 0.66rem;
+      font-size: 0.82rem;
+      line-height: 1.35;
+      color: color-mix(in oklch, var(--text) 86%, var(--muted));
+    }
+    .l7-decision strong {
+      color: color-mix(in oklch, var(--text) 80%, var(--terracotta));
+    }
+
+    footer {
+      margin-top: 1.2rem;
+      color: var(--muted);
+      font-size: 0.84rem;
+      text-align: center;
+    }
+
+    @media (max-width: 1024px) {
+      .flow { grid-template-columns: repeat(4, 1fr); }
+      .flow-item:nth-child(4)::after { content: ""; }
+      .layers { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 760px) {
+      .two-col, .govern, .gate-grid { grid-template-columns: 1fr; }
+      .flow-item::after { display: none; }
+      .wrap { width: calc(100vw - 1rem); margin-top: 0.6rem; }
+    }
+    @media (max-width: 980px) {
+      .compare-grid { grid-template-columns: 1fr; }
+      .bridge { grid-auto-flow: column; min-width: 0; }
+      .bridge-line { width: 56px; border-top: none; border-left: 2px dashed color-mix(in oklch, var(--terracotta) 56%, var(--line)); height: 44px; }
+      .bridge-line::after { right: 50%; top: 100%; transform: translate(50%, -20%); }
+      .diff-grid { grid-template-columns: 1fr 1fr; }
+    }
+    @media (max-width: 920px) {
+      .flow-notes { grid-template-columns: 1fr; }
+      .judge-steps { grid-template-columns: 1fr; }
+      .scenario { grid-template-columns: 1fr; align-items: start; }
+      .l7-grid { grid-template-columns: 1fr; }
+      .l7-kpi-grid { grid-template-columns: 1fr 1fr; }
+      .stage-track { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 560px) {
+      .l7-kpi-grid { grid-template-columns: 1fr; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      * { transition: none !important; animation: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <section class="hero">
+      <span class="badge">Luna口语 架构可视化 · V4</span>
+      <h1>自迭代 Harness：从“会生成内容”到“可验收地持续变好”</h1>
+      <p class="sub">
+        这套设计把 AI 教育产品的“后验证”特点放在架构中心：教学主干稳定、意图分支优化、模板结构锁定、交互可迭代、达标才毕业。
+      </p>
+      <div class="chips">
+        <span class="chip">固定主干 + 可变分支</span>
+        <span class="chip">模板顺序锁定</span>
+        <span class="chip">交互呈现可优化</span>
+        <span class="chip">L0-L7 闭环</span>
+        <span class="chip">分阶段评分毕业</span>
+      </div>
+    </section>
+
+    <section class="section">
+      <h2>业务生产链（从教研到课堂）</h2>
+      <p class="hint">先定义目标，再生成课程资产，最后进入课堂执行与验证闭环。</p>
+      <div class="flow">
+        <article class="flow-item"><div class="flow-k">输入</div><div class="flow-v">教研定义知识点与目标</div></article>
+        <article class="flow-item"><div class="flow-k">L0</div><div class="flow-v">AI生成课程大纲</div></article>
+        <article class="flow-item"><div class="flow-k">L0</div><div class="flow-v">生成教学策略图</div></article>
+        <article class="flow-item"><div class="flow-k">L0</div><div class="flow-v">生成Prompt与素材</div></article>
+        <article class="flow-item"><div class="flow-k">L0</div><div class="flow-v">封装模板链</div></article>
+        <article class="flow-item"><div class="flow-k">L1</div><div class="flow-v">课堂运行与意图路由</div></article>
+        <article class="flow-item"><div class="flow-k">L2-L4</div><div class="flow-v">信号采集/归因/延迟验证</div></article>
+        <article class="flow-item"><div class="flow-k">L5-L7</div><div class="flow-v">迭代发布与评分毕业</div></article>
+      </div>
+    </section>
+
+    <section class="section">
+      <h2>L0-L7 分层架构（可点选查看）</h2>
+      <p class="hint">左侧是课堂执行主干，右侧是迭代治理簇；箭头展示主流程、反馈与补偿关系。</p>
+      <div class="layer-diagram">
+        <div class="eng-diagram-wrap">
+          <div class="eng-diagram" id="engDiagram">
+            <div class="eng-zone left">
+              <div class="eng-zone-title">课堂执行主干：L0 -> L1 -> L2 -> L3 -> L4</div>
+            </div>
+            <div class="eng-zone right">
+              <div class="eng-zone-title">迭代治理簇：L5 -> L6 -> L7</div>
+            </div>
+
+            <!-- Left nodes -->
+            <button class="eng-node" data-idx="0" style="left:52px; top:124px;" type="button">
+              <span class="id">L0</span>
+              <div class="cn">教研编排</div>
+              <div class="en">Curriculum Authoring</div>
+            </button>
+            <button class="eng-node" data-idx="1" style="left:52px; top:224px;" type="button">
+              <span class="id">L1</span>
+              <div class="cn">课堂运行</div>
+              <div class="en">Session Runtime</div>
+            </button>
+            <button class="eng-node" data-idx="2" style="left:52px; top:324px;" type="button">
+              <span class="id">L2</span>
+              <div class="cn">信号采集</div>
+              <div class="en">Signal Collection</div>
+            </button>
+            <button class="eng-node" data-idx="3" style="left:52px; top:424px;" type="button">
+              <span class="id">L3</span>
+              <div class="cn">因果归因</div>
+              <div class="en">Causal Inference</div>
+            </button>
+            <button class="eng-node" data-idx="4" style="left:52px; top:524px;" type="button">
+              <span class="id">L4</span>
+              <div class="cn">延迟验证</div>
+              <div class="en">Delayed Verification</div>
+            </button>
+
+            <!-- Right nodes -->
+            <button class="eng-node right" data-idx="5" style="left:602px; top:224px;" type="button">
+              <span class="id">L5</span>
+              <div class="cn">迭代策略</div>
+              <div class="en">Iteration Policy</div>
+            </button>
+            <button class="eng-node right" data-idx="6" style="left:602px; top:334px;" type="button">
+              <span class="id">L6</span>
+              <div class="cn">生成发布</div>
+              <div class="en">Generation &amp; Release</div>
+            </button>
+            <button class="eng-node right" data-idx="7" style="left:602px; top:444px;" type="button">
+              <span class="id">L7</span>
+              <div class="cn">评分毕业</div>
+              <div class="en">Evaluation &amp; Graduation</div>
+            </button>
+
+            <!-- labels -->
+            <span class="eng-edge-label" style="left:518px; top:306px;">主流程</span>
+            <span class="eng-edge-label" style="left:1008px; top:364px;">评分反馈</span>
+            <span class="eng-edge-label" style="left:484px; top:244px;">发布回课堂</span>
+            <span class="eng-edge-label" style="left:28px; top:364px;">补偿回路</span>
+
+            <!-- lines -->
+            <svg class="eng-lines" viewBox="0 0 1100 640" preserveAspectRatio="none" aria-hidden="true">
+              <defs>
+                <marker id="engArrowMain" markerWidth="8" markerHeight="8" refX="7.2" refY="4" orient="auto">
+                  <path d="M0,0 L8,4 L0,8 z" fill="#5f5953"></path>
+                </marker>
+                <marker id="engArrowOrange" markerWidth="8" markerHeight="8" refX="7.2" refY="4" orient="auto">
+                  <path d="M0,0 L8,4 L0,8 z" fill="#c56a4f"></path>
+                </marker>
+                <marker id="engArrowBlue" markerWidth="8" markerHeight="8" refX="7.2" refY="4" orient="auto">
+                  <path d="M0,0 L8,4 L0,8 z" fill="#3d86b2"></path>
+                </marker>
+                <marker id="engArrowGreen" markerWidth="8" markerHeight="8" refX="7.2" refY="4" orient="auto">
+                  <path d="M0,0 L8,4 L0,8 z" fill="#6f9c4d"></path>
+                </marker>
+              </defs>
+              <!-- 主链路 -->
+              <line x1="267" y1="198" x2="267" y2="224" stroke="#5f5953" stroke-width="2.3" marker-end="url(#engArrowMain)"></line>
+              <line x1="267" y1="298" x2="267" y2="324" stroke="#5f5953" stroke-width="2.3" marker-end="url(#engArrowMain)"></line>
+              <line x1="267" y1="398" x2="267" y2="424" stroke="#5f5953" stroke-width="2.3" marker-end="url(#engArrowMain)"></line>
+              <line x1="267" y1="498" x2="267" y2="524" stroke="#5f5953" stroke-width="2.3" marker-end="url(#engArrowMain)"></line>
+              <path d="M482,574 H530 V274 H602" fill="none" stroke="#5f5953" stroke-width="2.3" marker-end="url(#engArrowMain)"></path>
+              <line x1="817" y1="298" x2="817" y2="334" stroke="#5f5953" stroke-width="2.3" marker-end="url(#engArrowMain)"></line>
+              <line x1="817" y1="408" x2="817" y2="444" stroke="#5f5953" stroke-width="2.3" marker-end="url(#engArrowMain)"></line>
+
+              <!-- 回路 -->
+              <path d="M1032,484 H1070 V274 H1032" fill="none" stroke="#c56a4f" stroke-width="2.1" stroke-dasharray="9 8" marker-end="url(#engArrowOrange)"></path>
+              <path d="M602,384 H520 V274 H482" fill="none" stroke="#3d86b2" stroke-width="2.1" stroke-dasharray="9 8" marker-end="url(#engArrowBlue)"></path>
+              <path d="M52,574 H18 V274 H52" fill="none" stroke="#6f9c4d" stroke-width="2.1" stroke-dasharray="7 8" marker-end="url(#engArrowGreen)"></path>
+            </svg>
+          </div>
+        </div>
+        <div class="diagram-legend">
+          <span class="legend-chip">主链路：L0 -> L1 -> L2 -> L3 -> L4 -> L5 -> L6 -> L7</span>
+          <span class="legend-chip">评分反馈：L7 -> L5</span>
+          <span class="legend-chip">发布回路：L6 -> L1</span>
+          <span class="legend-chip">补偿回路：L4 -> L1</span>
+        </div>
+        <div class="flow-notes">
+          <div class="flow-note main">
+            <span class="k">主链路</span>代表版本从“定义 -> 执行 -> 采集 -> 归因 -> 验证 -> 策略 -> 发布 -> 毕业”的标准推进路径，是每次迭代的主干流程。
+          </div>
+          <div class="flow-note score">
+            <span class="k">评分反馈</span>当 L7 得分未达门槛或出现回退时，结果回传到 L5，触发策略重选、阈值收紧或灰度回退。
+          </div>
+          <div class="flow-note release">
+            <span class="k">发布回路</span>L6 生成的新版本进入课堂运行（L1）后，才能获得真实学习信号，形成下一轮验证数据。
+          </div>
+          <div class="flow-note comp">
+            <span class="k">补偿回路</span>L4 发现课堂内风险或体验偏差时，直接回到 L1 做补偿动作（提示节奏、引导方式、交互强度）。
+          </div>
+        </div>
+      </div>
+      <div class="layers">
+        <div class="layer-nav" id="layerNav"></div>
+        <article class="layer-panel">
+          <h3 class="layer-title" id="layerTitle"></h3>
+          <p class="layer-desc" id="layerDesc"></p>
+          <div class="relation-strip" id="layerRelation"></div>
+          <div class="mini-flow" id="layerFlow"></div>
+          <div class="kv" id="layerKv"></div>
+          <div class="example-card" id="layerExample"></div>
+        </article>
+      </div>
+    </section>
+
+    <section class="section">
+      <h2>Claw Code vs Luna Harness（视觉对比）</h2>
+      <p class="hint">左侧是 Claw Code 的即时验证架构，右侧是 Luna 的后验证自迭代架构；中间虚线表示能力映射关系。</p>
+      <div class="compare-wrap">
+        <div class="compare-grid">
+          <article class="framework">
+            <h3>Claw Code Harness（即时验证）</h3>
+            <div class="stack">
+              <div class="layer-bar claw">Runtime Harness<small>工具执行与会话运行</small></div>
+              <div class="layer-bar claw">Tool Harness<small>命令/工具调用管理</small></div>
+              <div class="layer-bar claw">Provider Harness<small>模型与供应商抽象</small></div>
+              <div class="layer-bar claw">Session Harness<small>上下文、状态、恢复</small></div>
+              <div class="layer-bar claw">Mock Parity Harness<small>本地可重复验证（红/绿）</small></div>
+              <div class="layer-bar claw">Policy / Recovery Loop<small>失败回滚与自动恢复</small></div>
+            </div>
+          </article>
+
+          <div class="bridge" aria-hidden="true">
+            <span class="bridge-tag">概念映射</span>
+            <span class="bridge-line"></span>
+            <span class="bridge-tag">能力迁移</span>
+            <span class="bridge-line"></span>
+            <span class="bridge-tag">场景重构</span>
+          </div>
+
+          <article class="framework">
+            <h3>Luna Harness（后验证）</h3>
+            <div class="stack">
+              <div class="layer-bar luna">L0 Curriculum Authoring<small>教研目标到Lesson包生成</small></div>
+              <div class="layer-bar luna">L1 Session Runtime<small>固定主干 + 意图分支执行</small></div>
+              <div class="layer-bar luna">L2 Signal Collection<small>S1-S4分层采集</small></div>
+              <div class="layer-bar luna">L3 Causal Inference<small>多因一果的证据归因</small></div>
+              <div class="layer-bar luna">L4 Delayed Verification<small>分时间窗口提升置信度</small></div>
+              <div class="layer-bar luna">L5-L7 Iteration / Release / Graduation<small>模板交互优化 + 评分毕业</small></div>
+            </div>
+          </article>
+        </div>
+
+        <div class="diff-grid">
+          <article class="diff-item">
+            <div class="k">验证时机</div>
+            <div class="v">Claw：同步（秒级）<br />Luna：异步（分钟到周级）</div>
+          </article>
+          <article class="diff-item">
+            <div class="k">信号性质</div>
+            <div class="v">Claw：强信号红/绿<br />Luna：弱到强分层信号</div>
+          </article>
+          <article class="diff-item">
+            <div class="k">归因方式</div>
+            <div class="v">Claw：直接定位变更点<br />Luna：因果推断+置信度</div>
+          </article>
+          <article class="diff-item">
+            <div class="k">恢复策略</div>
+            <div class="v">Claw：回滚代码<br />Luna：课堂补偿+后续迭代</div>
+          </article>
+          <article class="diff-item">
+            <div class="k">通过标准</div>
+            <div class="v">Claw：测试通过即可<br />Luna：评分达标才毕业</div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <h2>模板治理（核心边界）</h2>
+      <p class="hint">一句话：模板“教什么、按什么顺序教”不能自动改；模板“怎么互动、怎么呈现”可以持续优化。</p>
+
+      <div class="rule-box">总规则：先锁骨架（教什么、顺序是什么），再快迭代（怎么互动、怎么呈现）。</div>
+
+      <div class="judge-flow">
+        <h3 class="judge-title">3步快速判定（先判再改，减少争议）</h3>
+        <div class="judge-steps">
+          <article class="judge-step">
+            <div class="s">Step 1</div>
+            <div class="q">有没有动模板结构？（顺序 / 类型 / 数量 / 角色）</div>
+            <div class="a">有 -> 禁止自动，转人工评审；没有 -> 进 Step 2。</div>
+          </article>
+          <article class="judge-step">
+            <div class="s">Step 2</div>
+            <div class="q">会不会影响课程目标对齐？</div>
+            <div class="a">会 -> 必须人工审批后灰度；不会 -> 进 Step 3。</div>
+          </article>
+          <article class="judge-step">
+            <div class="s">Step 3</div>
+            <div class="q">是否只改互动与呈现？</div>
+            <div class="a">是 -> 可自动迭代；否 -> 回人工评审通道。</div>
+          </article>
+        </div>
+      </div>
+
+      <div class="govern">
+        <article class="zone allowed">
+          <h4>允许自动优化</h4>
+          <ul>
+            <li>语音交互节奏与反馈时机（快/慢、等待时长）</li>
+            <li>提示语清晰度与提示层级（更短句、更明确）</li>
+            <li>视觉信息呈现（信息密度、层级、动效强度）</li>
+            <li>容错分支与引导路径（沉默、跑题、犹豫时的引导）</li>
+          </ul>
+        </article>
+        <article class="zone blocked">
+          <h4>禁止自动改动（结构红线）</h4>
+          <ul>
+            <li>模板顺序调整（例如把“自由对话”提前）</li>
+            <li>模板类型替换（例如把“角色扮演”换成新模板）</li>
+            <li>模板数量变更（例如 4 段改成 3 段或 5 段）</li>
+            <li>模板教学角色变更（复习模板改成教学模板）</li>
+          </ul>
+        </article>
+        <article class="zone manual">
+          <h4>必须人工审批</h4>
+          <ul>
+            <li>任意结构性模板改动</li>
+            <li>影响课程目标对齐的改动</li>
+            <li>跨模板教学逻辑重排</li>
+          </ul>
+        </article>
+      </div>
+
+      <div class="scenario-grid">
+        <article class="scenario">
+          <span class="badge ok">可自动优化</span>
+          <h4 class="t">例1：缩短等待语音时长</h4>
+          <p class="d">不改结构，只改互动节奏，可自动发布并进入灰度验证。</p>
+        </article>
+        <article class="scenario">
+          <span class="badge warn">需人工审批</span>
+          <h4 class="t">例2：调整词句教学目标</h4>
+          <p class="d">可能影响课程目标，必须走教研审批，不可直接自动上线。</p>
+        </article>
+        <article class="scenario">
+          <span class="badge no">禁止自动改</span>
+          <h4 class="t">例3：把模板顺序改掉</h4>
+          <p class="d">触碰结构红线，系统不允许自动执行，直接拦截。</p>
+        </article>
+        <article class="scenario">
+          <span class="badge ok">可自动优化</span>
+          <h4 class="t">例4：强化沉默时引导话术</h4>
+          <p class="d">属于容错分支优化，不改模板骨架，允许持续迭代。</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="section">
+      <h2>评分与毕业（L7）</h2>
+      <p class="hint">一句话：先收齐数据，再按同一标准打分；三阶段都过线，版本才算“毕业”。</p>
+      <div class="l7-grid">
+        <article class="l7-card">
+          <h3>先看哪些数据（必须有）</h3>
+          <p class="l7-small">数据来源按层收集：S2 行为、S3 课后、S4 长期，再叠加安全与稳定性。</p>
+          <ul class="l7-data-list">
+            <li><strong>学习效果</strong>：7/14天保持率、学习曲线趋势（S4）</li>
+            <li><strong>课堂表现</strong>：模板完成率、纠错成功率、中断/跑题次数（S2）</li>
+            <li><strong>课后反馈</strong>：录屏回放、精彩瞬间播放、优势/薄弱点总结阅读（S3）</li>
+            <li><strong>安全风险</strong>：安全守卫告警次数与严重等级</li>
+            <li><strong>稳定性</strong>：会话失败率、异常退出率、超时率</li>
+          </ul>
+
+          <h3 style="margin-top:0.8rem;">及格线（统一标准）</h3>
+          <div class="l7-kpi-grid">
+            <div class="l7-kpi">
+              <div class="k">总分下限</div>
+              <div class="v">≥ 80</div>
+            </div>
+            <div class="l7-kpi">
+              <div class="k">学习效果下限</div>
+              <div class="v">≥ 75</div>
+            </div>
+            <div class="l7-kpi">
+              <div class="k">安全合规下限</div>
+              <div class="v">≥ 90</div>
+            </div>
+            <div class="l7-kpi">
+              <div class="k">回退约束</div>
+              <div class="v">关键指标不得恶化</div>
+            </div>
+          </div>
+        </article>
+
+        <article class="l7-card">
+          <h3>怎么判“毕业”（三阶段）</h3>
+          <p class="l7-small">每过一关才放大流量，不是一上来就全量。任一关失败都回流迭代或回滚。</p>
+
+          <div class="stage-track">
+            <div class="stage">
+              <div class="name">Stage A</div>
+              <div class="meta">10%流量 · 3天</div>
+              <p class="gate">看早期稳定性和安全，确认“不会明显变差”</p>
+            </div>
+            <div class="stage">
+              <div class="name">Stage B</div>
+              <div class="meta">30%流量 · 7天</div>
+              <p class="gate">看中期行为与课后反馈，验证“确实在变好”</p>
+            </div>
+            <div class="stage">
+              <div class="name">Stage C</div>
+              <div class="meta">全量前 · 14天</div>
+              <p class="gate">看长期学习结果，确认“不是短期假改善”</p>
+            </div>
+          </div>
+
+          <div class="l7-decision">
+            <strong>最终判定：</strong>三阶段都过线 -> 毕业（Graduated）。<br />
+            任一阶段不过线 -> 回流 L5 继续优化；若出现安全高风险 -> 直接回滚上一稳定版本。
+          </div>
+
+          <div class="l7-decision">
+            <strong>Lesson2 例子：</strong>10%流量下互动变好，但14天保持率下降，判定“不毕业”；回到 L5 调整策略后再走 A/B/C。
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <footer>
+      Luna口语 自迭代Harness V4 · 可视化说明页（本地静态文件，可直接双击打开）
+    </footer>
+  </main>
+
+  <script>
+    const layers = [
+      {
+        id: "L0",
+        name: "L0 · 教研编排（Curriculum Authoring）",
+        cn: "教研编排",
+        en: "Curriculum Authoring",
+        desc: "这是前置编排层：把“教什么、怎么教”整理成可执行课程包。你可以把它理解为“开课前装配线”。",
+        miniFlow: ["明确知识点与目标", "生成课程包", "锁定模板结构边界"],
+        relation: { upstream: "教研输入", current: "L0 教研编排", downstream: "L1 课堂运行", loop: "为后续所有层提供稳定“课程骨架”" },
+        example: "Lesson2 在这里被固化成四段模板链（复习→词句教学→角色扮演→自由对话），后续迭代不能打乱顺序。",
+        items: [
+          ["核心作用", "把教研输入转成课程大纲、教学策略、提示词、素材和模板链，供 L1 直接执行"],
+          ["为什么要有这层", "防止课堂临场生成导致主线漂移，保证每节课目标一致、可追溯、可复用"],
+          ["输出结果", "课程包（版本化）：包含模板顺序、分支策略、提示词引用、素材引用"],
+          ["关键约束", "模板顺序和模板角色锁定，课程核心目标不允许自动改写"],
+          ["Lesson2 示例", "固定链路：复习 -> 词句教学 -> 角色扮演 -> 自由对话；后续仅优化交互表现"]
+        ]
+      },
+      {
+        id: "L1",
+        name: "L1 · 课堂运行（Session Runtime）",
+        cn: "课堂运行",
+        en: "Session Runtime",
+        desc: "这是单次课堂的“实时心脏”。主线按模板走，分支按意图走，异常优先回到安全状态。",
+        miniFlow: ["识别孩子输入", "状态机决策", "渲染互动并发射事件"],
+        relation: { upstream: "L0 课程包", current: "L1 课堂运行", downstream: "L2 信号采集", loop: "异常先补偿，再继续课堂，不中断主线" },
+        example: "孩子在角色扮演环节沉默超过阈值时，系统切换“鼓励+示例句”分支，并把事件发给 L2。",
+        items: [
+          ["6大组件", "状态机、意图识别器、素材调度器、模板渲染器、事件发射器、安全守卫"],
+          ["组件协同", "意图识别 -> 状态机选动作 -> 素材与模板组合 -> 呈现给孩子 -> 事件发送 L2"],
+          ["运行原则", "状态机优先、事件优于文本、先恢复后升级、局部成功可被保留"],
+          ["安全机制", "任何回复和素材都先经过教学安全守卫，发现风险立即拦截或替换"],
+          ["Lesson2 示例", "角色扮演环节识别“犹豫”意图后，切换更短句、更强提示的引导话术"]
+        ]
+      },
+      {
+        id: "L2",
+        name: "L2 · 信号采集（Signal Collection）",
+        cn: "信号采集",
+        en: "Signal Collection",
+        desc: "把课堂体验变成可计算证据：从实时到长期，分层采集、分层聚合、分层存储。",
+        miniFlow: ["采集 S1-S4 信号", "按模板/分支归档", "写入热库与冷库"],
+        relation: { upstream: "L1 课堂事件", current: "L2 信号采集", downstream: "L3 因果归因", loop: "同时向 L7 评分侧提供原始数据" },
+        example: "Lesson2 中“角色扮演-hesitant分支”会单独计算响应延迟、中断率、7天保持率，供后续比较。",
+        items: [
+          ["S1 实时信号（毫秒~秒）", "ASR 置信度；响应时延（ms）；打断次数；沉默时长；情绪波动值"],
+          ["S2 行为信号（秒~分钟）", "模板完成率；纠错成功率；重复练习次数；中断/跑题次数；节点通过率"],
+          ["S3 课后信号（分钟~小时）", "全程录屏回放次数；精彩瞬间视频播放次数；优势点总结条数；薄弱点总结条数；课后总结阅读完成率"],
+          ["S4 长期信号（天~周）", "7天保持率；14天保持率；学习曲线斜率；续费/退课；流失概率"],
+          ["统一维度标签", "课程ID；模板ID；节点ID；意图分支ID；提示词版本；素材版本；学生分群"],
+          ["采样与聚合规则", "S1 每轮对话采样；S2 每模板聚合；S3 每课后聚合；S4 按周滚动聚合"],
+          ["入库要求", "实时写入事件日志；5分钟增量聚合；每日校准去重；异常值标记不删除"],
+          ["用途映射", "L3 用于归因；L4 用于分级动作；L7 用于评分与毕业判定"]
+        ]
+      },
+      {
+        id: "L3",
+        name: "L3 · 因果归因（Causal Inference）",
+        cn: "因果归因",
+        en: "Causal Inference",
+        desc: "这层回答“为什么变化发生”。当前采用可执行两步法：A/B 变体对照 + 信号传导链校验。",
+        miniFlow: ["圈定候选原因", "做 A/B 对照", "用传导链确认并给建议"],
+        relation: { upstream: "L2 多层信号", current: "L3 因果归因", downstream: "L4 延迟验证", loop: "归因结果回传 L5 选择正确迭代回路" },
+        example: "若 Lesson2 的“自由对话”互动时长上升但 7 天保持率下降，L3 会优先判断“互动吸引提升但学习迁移不足”，并建议先改引导策略而不是直接换素材。",
+        items: [
+          ["归因输入", "L2 的 S1-S4 指标 + 模板/节点/分支标签 + 版本号 + 学生分群信息"],
+          ["第1步：候选原因圈定", "先限定到 3 类可改对象：策略、素材、模板交互；外部因素只标注不直接触发改动"],
+          ["第2步：A/B 变体对照", "在同分群里只改一个变量做对照（例如仅改提示语气），观察关键指标是否显著改善"],
+          ["第3步：传导链校验", "验证链路是否闭合：前段信号变化 -> 中段行为变化 -> 末段学习结果变化；链路不闭合则降级结论"],
+          ["置信度计算", "两类证据加权形成 0~1 置信度：A/B 证据 0.6 + 传导链证据 0.4"],
+          ["判定阈值", "confidence < 0.55：继续观察；0.55~0.75：小流量微调；>=0.75：进入 L4 强验证并输出替换建议"],
+          ["输出格式", "归因报告：问题组件、置信度、关键证据、建议动作、风险提示、建议验证窗口"],
+          ["Lesson2 示例", "若“角色扮演-hesitant 分支”中断率上升且保持率下降，A/B 证明简化引导更优，同时传导链成立，则判定“分支引导策略过难”"]
+        ]
+      },
+      {
+        id: "L4",
+        name: "L4 · 延迟验证（Delayed Verification）",
+        cn: "延迟验证",
+        en: "Delayed Verification",
+        desc: "这层可以理解为“先别急着大改”的保险机制：先看这节课，再看一天内，再看一两周，确认真有问题才下重手。",
+        miniFlow: ["先看当堂表现", "再看课后表现", "最后看长期结果"],
+        relation: { upstream: "L3 归因结论", current: "L4 延迟验证", downstream: "L5 迭代策略", loop: "若课堂风险高，可直接回流 L1 做补偿" },
+        example: "Lesson2 里如果孩子当堂反应变慢，我们先小改提示；如果第二天看回放也不好，再做小流量试验；如果一两周后记忆仍下降，才换策略。",
+        items: [
+          ["第一步：先看这节课（0~5分钟）", "如果只是偶发卡顿/跑题，只做“小修小补”：放慢语速、换更简单提示，不改课程结构。"],
+          ["第二步：再看课后（1小时~24小时）", "看录屏回放和课后总结：如果同样问题连续出现，就打上“需要复查”标签。"],
+          ["第三步：再看长期（7~14天）", "看记忆保持和学习趋势：如果长期还在变差，才进入“需要换策略”的流程。"],
+          ["一句话规则", "单次异常不大改；连续异常先小试；长期异常再大改。"],
+          ["什么时候可以升级动作", "至少两个阶段都显示同方向变差，并且样本够多，才从“微调”升级到“替换/回滚”。"],
+          ["什么时候可以取消动作", "后面数据恢复正常，就撤销升级计划，继续观察。"],
+          ["紧急情况怎么处理", "一旦触发安全风险，直接回滚并人工检查，不走慢流程。"],
+          ["最终产出", "输出一条清晰结论：现在是“继续观察 / 小范围试验 / 直接替换（或回滚）”。"]
+        ]
+      },
+      {
+        id: "L5",
+        name: "L5 · 迭代策略（Iteration Policy）",
+        cn: "迭代策略",
+        en: "Iteration Policy",
+        desc: "这一层是“怎么改”的决策中心：明确改哪里、改多大、什么时候改、谁审批，避免盲目迭代。",
+        miniFlow: ["识别问题归属", "选择迭代回路", "确定节奏与审批", "下发执行计划"],
+        relation: { upstream: "L4 验证结论", current: "L5 迭代策略", downstream: "L6 生成发布", loop: "L7 评分会反向影响下一轮策略选择" },
+        example: "Lesson2 若“自由对话有效互动不足”，L5 先走策略回路做每周 A/B；若两周仍无改善，再升级到素材回路，不直接改模板结构。",
+        items: [
+          ["第一步：问题归属判断", "先判断问题属于“策略（说法/引导）”“素材（图音视频）”还是“模板语音交互（轮次节奏/等待时长/追问方式）”，一次只改一类。"],
+          ["三条迭代回路", "策略回路：改话术与分支路径；素材回路：换素材风格与难度；模板回路：改语音交互节奏与轮次设计，不改模板顺序与角色。"],
+          ["触发条件示例", "策略回路：中断率高且纠错成功率低；素材回路：互动时长低且精彩瞬间少；模板回路：回应等待过长、追问轮次失衡、语音打断频繁。"],
+          ["快/中/慢节奏", "快（每节课）：参数微调；中（每周）：小流量 A/B；慢（每月）：结构级优化（需严格验证）。"],
+          ["改动幅度边界", "快迭代只允许“微调参数”；中迭代允许“替换单个策略/素材”；慢迭代才允许“较大交互改动”。"],
+          ["审批规则", "自动通过：提示语气、节奏、反馈时机；人工审批：模板结构改动、教学范式改动、跨模块联动改动。"],
+          ["发布决策矩阵", "低风险+高置信：直接灰度；中风险：先 10%-30% 验证；高风险：先人工评审再试验。"],
+          ["输出计划模板", "输出统一迭代卡：目标指标、改动项、实验范围、样本量、观察窗口、回退条件、责任人。"],
+          ["回退机制", "若 Stage A 或 Stage B 指标恶化触发阈值，自动停止扩量并回退到上个稳定版本。"],
+          ["Lesson2 示例", "先把“自由对话提示强度”设为中迭代，10%流量观察7天；若互动提升但保持率下降，则回退并改走素材回路。"]
+        ]
+      },
+      {
+        id: "L6",
+        name: "L6 · 生成发布（Generation & Release）",
+        cn: "生成发布",
+        en: "Generation & Release",
+        desc: "这一层就是“把改动真正上线”的工厂。目标是：先小范围试，没问题再放大，有问题立刻撤回。",
+        miniFlow: ["把改动打包成新版本", "先小流量试运行", "看数据决定放大或回滚"],
+        relation: { upstream: "L5 迭代计划", current: "L6 生成发布", downstream: "L1 课堂运行", loop: "发布后回流课堂，产生新一轮信号" },
+        example: "Lesson2 新版本先给 10% 学生使用；如果互动质量和学习效果都不变差，再扩到 30%，最后全量上线。",
+        items: [
+          ["先做什么", "把 L5 确认的改动打成“一个可发布版本”（包含策略、话术、素材、语音交互参数）。"],
+          ["上线前检查", "先过四道门：安全、适龄、内容准确、模板兼容。任一不通过，直接打回。"],
+          ["怎么灰度", "按 10% -> 30% -> 100% 三阶段放量，每一阶段都必须看核心指标再决定下一步。"],
+          ["每阶段看什么", "看互动质量（中断率、完成率）+ 学习效果（保持率趋势）+ 风险信号（安全告警）。"],
+          ["什么时候扩量", "当前阶段指标稳定或提升，且没有新增风险事件，才允许进入下一阶段。"],
+          ["什么时候回滚", "一旦出现明显恶化（如中断率突增、保持率下滑、安全异常），立即停止扩量并回滚到上一稳定版本。"],
+          ["版本怎么管", "每次发布都记录版本号、发布时间、命中学生范围，保证问题可追溯、可复盘。"],
+          ["Lesson2 示例", "若“角色扮演纠错提示词v2”在10%流量下让中断率下降且保持率不降，就进入30%；若30%阶段保持率转差，立即回滚。"]
+        ]
+      },
+      {
+        id: "L7",
+        name: "L7 · 评分毕业（Evaluation & Graduation）",
+        cn: "评分毕业",
+        en: "Evaluation & Graduation",
+        desc: "这层就是“最后拍板的人”：新版本到底能不能留下来？能留下就毕业，不能就继续改。",
+        miniFlow: ["收齐成绩单", "对照及格线", "决定毕业还是回去重做"],
+        relation: { upstream: "L2-L6 全链路结果", current: "L7 评分毕业", downstream: "L5 策略迭代", loop: "毕业则放量，未毕业则回流继续优化" },
+        example: "Lesson2 如果短期互动看起来更好了，但一两周后记忆保持变差，L7 会判“不过”，版本回到 L5 继续改。",
+        items: [
+          ["必须收齐的数据", "学习效果：7/14天保持率、学习曲线；课堂表现：模板完成率、纠错成功率、中断/跑题；课后反馈：录屏回放、精彩瞬间播放、优势/薄弱点阅读；安全：告警次数与等级；稳定性：失败率、超时率。"],
+          ["统一打分口径（100分）", "学习效果 35 分；课堂表现 25 分；课后反馈 15 分；安全合规 15 分；系统稳定 10 分。"],
+          ["硬性及格线", "总分 >= 80；学习效果 >= 75；安全合规 >= 90；且关键指标不能恶化。"],
+          ["三阶段毕业门", "Stage A：10%流量跑3天（先看安全和稳定）；Stage B：30%流量跑7天（看行为和课后反馈）；Stage C：全量前跑14天（看长期学习结果）。"],
+          ["判定动作", "三阶段全部过线 -> 毕业并放量；任一阶段不过 -> 回流 L5 继续优化；触发高风险告警 -> 直接回滚。"],
+          ["为什么这样设计", "避免“短期看起来更热闹、长期学习反而变差”的假改善，让版本只在长期有效时升级。"],
+          ["Lesson2 示例", "角色扮演版本 v2 在 A 阶段中断率下降，但 C 阶段 14 天保持率下滑，L7 判定不毕业，回滚 v1 并重做引导策略。"]
+        ]
+      }
+    ];
+
+    const nav = document.getElementById("layerNav");
+    const title = document.getElementById("layerTitle");
+    const desc = document.getElementById("layerDesc");
+    const relation = document.getElementById("layerRelation");
+    const flow = document.getElementById("layerFlow");
+    const kv = document.getElementById("layerKv");
+    const example = document.getElementById("layerExample");
+    let active = 0;
+
+    function escapeHtml(str) {
+      return String(str)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#39;");
+    }
+
+    function renderValueVisual(value) {
+      const normalized = String(value).replaceAll("->", "→");
+      if (normalized.includes("→")) {
+        const parts = normalized.split("→").map(s => s.trim()).filter(Boolean);
+        const flowHtml = parts.map((part, i) => {
+          const arrow = i === 0 ? "" : `<span class="kv-flow-arrow">→</span>`;
+          return `${arrow}<span class="kv-flow-step">${escapeHtml(part)}</span>`;
+        }).join("");
+        return `<div class="kv-flow">${flowHtml}</div>`;
+      }
+
+      const segments = String(value).split("；").map(s => s.trim()).filter(Boolean);
+      if (segments.length >= 2) {
+        return `<ul class="kv-list">${segments.map(s => `<li>${escapeHtml(s)}</li>`).join("")}</ul>`;
+      }
+
+      return `<p class="kv-text">${escapeHtml(value)}</p>`;
+    }
+
+    function render(idx) {
+      active = idx;
+      [...nav.children].forEach((btn, i) => {
+        btn.classList.toggle("active", i === idx);
+      });
+      [...document.querySelectorAll(".eng-node")].forEach((node) => {
+        node.classList.toggle("active", Number(node.dataset.idx) === idx);
+      });
+      const data = layers[idx];
+      title.textContent = data.name;
+      desc.textContent = data.desc;
+      const rel = data.relation || {};
+      relation.innerHTML = `
+        <div class="relation-title">层级关系图（上游 → 本层 → 下游）</div>
+        <div class="relation-flow">
+          <span class="relation-node">${escapeHtml(rel.upstream || "上游")}</span>
+          <span class="relation-arrow">→</span>
+          <span class="relation-node current">${escapeHtml(rel.current || data.name)}</span>
+          <span class="relation-arrow">→</span>
+          <span class="relation-node">${escapeHtml(rel.downstream || "下游")}</span>
+        </div>
+        <div class="relation-loop">回路说明：${escapeHtml(rel.loop || "无")}</div>
+      `;
+      flow.innerHTML = (data.miniFlow || []).map((step, i) => {
+        const arrow = i === 0 ? "" : `<span class="mini-arrow">→</span>`;
+        return `${arrow}<span class="mini-step">${step}</span>`;
+      }).join("");
+      kv.innerHTML = data.items.map(([k, v], i) => {
+        const isLesson = String(k).includes("Lesson2");
+        return `
+          <div class="kv-item ${isLesson ? "lesson" : ""}">
+            <div class="kv-head">
+              <span class="kv-index">${String(i + 1).padStart(2, "0")}</span>
+              <strong>${escapeHtml(k)}</strong>
+            </div>
+            <div class="kv-body">${renderValueVisual(v)}</div>
+          </div>
+        `;
+      }).join("");
+      example.innerHTML = `
+        <div class="tag">课堂例子（Lesson2）</div>
+        <p class="txt">${escapeHtml(data.example || "暂无示例")}</p>
+      `;
+    }
+
+    layers.forEach((layer, idx) => {
+      const btn = document.createElement("button");
+      btn.className = "layer-btn";
+      btn.type = "button";
+      btn.textContent = `${layer.id} ${layer.cn} / ${layer.en}`;
+      btn.addEventListener("click", () => render(idx));
+      nav.appendChild(btn);
+
+    });
+    [...document.querySelectorAll(".eng-node")].forEach((node) => {
+      node.addEventListener("click", () => render(Number(node.dataset.idx)));
+    });
+    render(0);
+  </script>
+</body>
+</html>
