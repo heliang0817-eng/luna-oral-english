@@ -6,6 +6,7 @@ import { HomePage } from "@/components/pages/home-page"
 import { LoginPage } from "@/components/pages/login-page"
 import { TestIntroPage } from "@/components/pages/test-intro-page"
 import { TestPage } from "@/components/pages/test-page"
+import { LevelConfirmPage } from "@/components/pages/level-confirm-page"
 import { ProfilePage } from "@/components/pages/profile-page"
 import { StudyManagePage } from "@/components/pages/study-manage-page"
 import { StudySettingsPage } from "@/components/pages/study-settings-page"
@@ -20,6 +21,10 @@ import { AccountManagePage } from "@/components/pages/account-manage-page"
 import { LevelPage } from "@/components/pages/level-page"
 import { LevelSelectPage } from "@/components/pages/level-select-page"
 import { CourseIntroPage } from "@/components/pages/course-intro-page"
+import { CourseReportPage } from "@/components/pages/course-report-page"
+import { PostClassReportPage } from "@/components/pages/post-class-report-page"
+import { AnnualPackagePage } from "@/components/pages/annual-package-page"
+import { TrialClaimSuccessPage } from "@/components/pages/trial-claim-success-page"
 import { PageType, Student, demoStudents, ALL_PAGES } from "@/lib/demo-state"
 
 function getPageFromHash(): PageType {
@@ -38,9 +43,10 @@ export default function App() {
   const [scrollToUnit, setScrollToUnit] = useState<number | null>(null)
   const [isLoggedIn, setIsLoggedIn] = useState(false)
   const [hasPurchased, setHasPurchased] = useState(true)
+  const [debugGuideMode, setDebugGuideMode] = useState(false)
   const [selectedCourse, setSelectedCourse] = useState<{ title: string; subtitle: string; level: string; cover: string; canStart: boolean } | null>(null)
 
-  const loginRequiredPages: PageType[] = ["home", "profile", "study-manage", "study-settings", "leave-request", "study-plan", "manage-records", "add-advisor", "pre-study", "edit-profile", "settings", "account-manage", "level", "level-select", "course-intro"]
+  const loginRequiredPages: PageType[] = ["home", "profile", "study-manage", "study-settings", "leave-request", "study-plan", "manage-records", "add-advisor", "pre-study", "edit-profile", "settings", "account-manage", "level-confirm", "level", "level-select", "course-intro"]
 
   useEffect(() => {
     const initial = getPageFromHash()
@@ -109,7 +115,7 @@ export default function App() {
 
   const handleTestComplete = () => {
     setHasCollectedInfo(true)
-    navigateTo("home")
+    navigateTo("level-confirm")
   }
 
   const handleTestSkip = () => {
@@ -139,6 +145,7 @@ export default function App() {
             onViewLevel={() => navigateTo("level")}
             onAddAdvisor={() => navigateTo("add-advisor")}
             onPreStudy={() => navigateTo("pre-study")}
+            onUpgradeAnnual={() => navigateTo("annual-package")}
             onCourseClick={(info) => { setSelectedCourse(info); navigateTo("course-intro") }}
             scrollToUnit={scrollToUnit}
             showWelcome={isFirstLogin}
@@ -147,6 +154,7 @@ export default function App() {
             onGuideDone={() => setShowGuide(false)}
             onGuidePreStudy={() => navigateTo("pre-study")}
             onGuideAddAdvisor={() => navigateTo("add-advisor")}
+            debugGuideMode={debugGuideMode}
             hasPurchased={hasPurchased}
           />
         )
@@ -174,6 +182,22 @@ export default function App() {
           <TestPage 
             onBack={handleTestSkip}
             onComplete={handleTestComplete}
+          />
+        )
+
+      case "level-confirm":
+        return (
+          <LevelConfirmPage
+            onConfirm={() => navigateTo("trial-claim-success")}
+          />
+        )
+
+      case "trial-claim-success":
+        return (
+          <TrialClaimSuccessPage
+            onBack={() => navigateTo("level-confirm")}
+            onClose={() => navigateTo("home")}
+            onAddAdvisor={() => navigateTo("add-advisor")}
           />
         )
       
@@ -289,12 +313,39 @@ export default function App() {
         return (
           <CourseIntroPage
             onBack={() => navigateTo("home")}
-            onStart={() => navigateTo("home")}
+            onStart={() => {
+              const isTrialCourse = selectedCourse?.subtitle === "体验课" || selectedCourse?.title.includes("体验课")
+              navigateTo(isTrialCourse ? "course-report" : "home")
+            }}
             courseTitle={selectedCourse?.title ?? ""}
             courseSubtitle={selectedCourse?.subtitle ?? ""}
             courseLevel={selectedCourse?.level ?? "L2"}
             coverImage={selectedCourse?.cover ?? "/course-cover-1.png"}
             canStart={selectedCourse?.canStart ?? false}
+          />
+        )
+
+      case "course-report":
+        return (
+          <CourseReportPage
+            onBack={() => navigateTo("home")}
+            courseTitle={selectedCourse?.title}
+            onUpgradeAnnual={() => navigateTo("annual-package")}
+          />
+        )
+
+      case "post-class-report":
+        return (
+          <PostClassReportPage
+            onBack={() => navigateTo("home")}
+          />
+        )
+
+      case "annual-package":
+        return (
+          <AnnualPackagePage
+            onBack={() => navigateTo("course-report")}
+            onPay={() => navigateTo("home")}
           />
         )
 
@@ -309,19 +360,24 @@ export default function App() {
     { key: "home", label: "3. 首页" },
     { key: "test-intro", label: "4. 信息收集引导" },
     { key: "test", label: "5. 基础信息收集" },
-    { key: "level", label: "6. 级别" },
-    { key: "level-select", label: "7. 级别选择" },
-    { key: "profile", label: "8. 个人中心" },
-    { key: "study-manage", label: "9. 学习管理" },
-    { key: "study-settings", label: "10. 学习设置" },
-    { key: "leave-request", label: "11. 请假申请" },
-    { key: "study-plan", label: "12. 学习计划" },
-    { key: "manage-records", label: "13. 管理记录" },
-    { key: "add-advisor", label: "14. 添加学习顾问" },
-    { key: "pre-study", label: "15. 学前准备" },
-    { key: "edit-profile", label: "16. 编辑资料" },
-    { key: "settings", label: "17. 设置" },
-    { key: "account-manage", label: "18. 账户管理" },
+    { key: "level-confirm", label: "6. 定级确认" },
+    { key: "trial-claim-success", label: "7. 领取成功引导" },
+    { key: "level", label: "8. 级别" },
+    { key: "level-select", label: "9. 级别选择" },
+    { key: "profile", label: "10. 个人中心" },
+    { key: "study-manage", label: "11. 学习管理" },
+    { key: "study-settings", label: "12. 学习设置" },
+    { key: "leave-request", label: "13. 请假申请" },
+    { key: "study-plan", label: "14. 学习计划" },
+    { key: "manage-records", label: "15. 管理记录" },
+    { key: "add-advisor", label: "16. 添加学习顾问" },
+    { key: "pre-study", label: "17. 学前准备" },
+    { key: "edit-profile", label: "18. 编辑资料" },
+    { key: "settings", label: "19. 设置" },
+    { key: "account-manage", label: "20. 账户管理" },
+    { key: "course-report", label: "21. 课程报告" },
+    { key: "post-class-report", label: "22. 课后报告" },
+    { key: "annual-package", label: "23. 年包购买" },
   ]
   
   return (
@@ -362,6 +418,17 @@ export default function App() {
               {page.label}
             </button>
           ))}
+          <button
+            type="button"
+            onClick={() => setDebugGuideMode((prev) => !prev)}
+            className={`mt-1 text-left text-xs px-2 py-1.5 rounded-lg transition-colors ${
+              debugGuideMode
+                ? "bg-[#FDE68A] text-[#92400E] font-medium"
+                : "bg-white/35 text-white/90 hover:bg-white/50"
+            }`}
+          >
+            引导调试：{debugGuideMode ? "开" : "关"}
+          </button>
         </div>
       </div>
     </div>

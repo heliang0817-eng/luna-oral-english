@@ -14,16 +14,37 @@ interface TestPageProps {
 
 export function TestPage({ onBack, onComplete }: TestPageProps) {
   const [currentQuestion, setCurrentQuestion] = useState(0)
-  const [selectedAnswers, setSelectedAnswers] = useState<(number | null)[]>(
+  const [selectedAnswers, setSelectedAnswers] = useState<(number | number[] | null)[]>(
     new Array(demoTestQuestions.length).fill(null)
   )
   const [showExitModal, setShowExitModal] = useState(false)
 
   const question = demoTestQuestions[currentQuestion]
+  const isMultipleChoice = question.selectionType === "multiple"
+  const maxSelections = question.maxSelections ?? question.options.length
   const progress = ((currentQuestion + 1) / demoTestQuestions.length) * 100
+
+  const isQuestionAnswered = (answer: number | number[] | null) => {
+    if (Array.isArray(answer)) return answer.length > 0
+    return answer !== null
+  }
+
+  const isOptionSelected = (answer: number | number[] | null, optionIndex: number) => {
+    if (Array.isArray(answer)) return answer.includes(optionIndex)
+    return answer === optionIndex
+  }
 
   const handleSelectAnswer = (answerIndex: number) => {
     const newAnswers = [...selectedAnswers]
+    if (isMultipleChoice) {
+      const current = Array.isArray(newAnswers[currentQuestion]) ? [...(newAnswers[currentQuestion] as number[])] : []
+      const picked = current.includes(answerIndex)
+      if (!picked && current.length >= maxSelections) return
+      newAnswers[currentQuestion] = picked ? current.filter((idx) => idx !== answerIndex) : [...current, answerIndex]
+      setSelectedAnswers(newAnswers)
+      return
+    }
+
     newAnswers[currentQuestion] = answerIndex
     setSelectedAnswers(newAnswers)
     if (currentQuestion < demoTestQuestions.length - 1) {
@@ -48,7 +69,7 @@ export function TestPage({ onBack, onComplete }: TestPageProps) {
   }
 
   const isLastQuestion = currentQuestion === demoTestQuestions.length - 1
-  const isAnswered = selectedAnswers[currentQuestion] !== null
+  const isAnswered = isQuestionAnswered(selectedAnswers[currentQuestion])
 
   return (
     <TabletLayout noBg>
@@ -104,12 +125,19 @@ export function TestPage({ onBack, onComplete }: TestPageProps) {
                   <span className="px-3 py-1 rounded-lg bg-[#6B7BFF]/10 text-[#4F46E5] text-[12px] font-black border border-[#6B7BFF]/20">
                     第 {currentQuestion + 1} 题
                   </span>
-                  <span className="bg-[#F1F5F9] text-[#64748B] text-[10px] font-bold px-2 py-0.5 rounded-md border border-[#E2E8F0]">单选</span>
+                  <span className="bg-[#F1F5F9] text-[#64748B] text-[10px] font-bold px-2 py-0.5 rounded-md border border-[#E2E8F0]">
+                    {isMultipleChoice ? `多选（最多${maxSelections}项）` : "单选"}
+                  </span>
                 </div>
 
                 <h2 className="text-[22px] font-black text-[#0F172A] mb-5 tracking-tight leading-tight" aria-live="polite">
                   {question.question}
                 </h2>
+                {isMultipleChoice && (
+                  <p className="mb-4 text-[12px] font-semibold text-[#64748B]">
+                    可多选，最多选择 {maxSelections} 项
+                  </p>
+                )}
 
                 <div className="flex flex-col gap-2">
                   {question.options.map((option, index) => (
@@ -117,10 +145,10 @@ export function TestPage({ onBack, onComplete }: TestPageProps) {
                       type="button"
                       key={index}
                       onClick={() => handleSelectAnswer(index)}
-                      aria-pressed={selectedAnswers[currentQuestion] === index}
+                      aria-pressed={isOptionSelected(selectedAnswers[currentQuestion], index)}
                       className={`
                         relative px-4 py-3 rounded-[14px] border-[2px] text-left transition-all duration-300 flex items-center gap-3 group
-                        ${selectedAnswers[currentQuestion] === index
+                        ${isOptionSelected(selectedAnswers[currentQuestion], index)
                           ? "border-[#6B7BFF] bg-[#EEF2FF] shadow-[0_6px_16px_-4px_rgba(107,123,255,0.25)] scale-[1.01]"
                           : "border-[#F1F5F9] bg-[#F8FAFC] hover:border-[#CBD5E1] hover:bg-white hover:shadow-sm"
                         }
@@ -128,7 +156,7 @@ export function TestPage({ onBack, onComplete }: TestPageProps) {
                     >
                       <div className={`
                         w-[34px] h-[34px] rounded-[10px] flex items-center justify-center font-black text-sm border-2 transition-all duration-300 flex-shrink-0
-                        ${selectedAnswers[currentQuestion] === index
+                        ${isOptionSelected(selectedAnswers[currentQuestion], index)
                           ? "bg-[#6B7BFF] text-white border-[#5C6BC0] shadow-md"
                           : "bg-white text-[#94A3B8] border-[#E2E8F0] shadow-sm group-hover:border-[#CBD5E1] group-hover:text-[#64748B]"
                         }
@@ -136,11 +164,11 @@ export function TestPage({ onBack, onComplete }: TestPageProps) {
                         {String.fromCharCode(65 + index)}
                       </div>
 
-                      <span className={`text-[15px] font-bold transition-colors flex-1 ${selectedAnswers[currentQuestion] === index ? "text-[#0F172A]" : "text-[#475569] group-hover:text-[#0F172A]"}`}>
+                      <span className={`text-[15px] font-bold transition-colors flex-1 ${isOptionSelected(selectedAnswers[currentQuestion], index) ? "text-[#0F172A]" : "text-[#475569] group-hover:text-[#0F172A]"}`}>
                         {option}
                       </span>
 
-                      <div className={`w-5 h-5 rounded-full bg-[#10B981] flex items-center justify-center text-white transition-all duration-400 flex-shrink-0 ${selectedAnswers[currentQuestion] === index ? "opacity-100 scale-100" : "opacity-0 scale-50"}`}>
+                      <div className={`w-5 h-5 rounded-full bg-[#10B981] flex items-center justify-center text-white transition-all duration-400 flex-shrink-0 ${isOptionSelected(selectedAnswers[currentQuestion], index) ? "opacity-100 scale-100" : "opacity-0 scale-50"}`}>
                         <Check className="w-3 h-3" strokeWidth={4} />
                       </div>
                     </button>
@@ -175,7 +203,7 @@ export function TestPage({ onBack, onComplete }: TestPageProps) {
                     w-[34px] h-[34px] rounded-lg font-black text-xs transition-all duration-400 border-2
                     ${currentQuestion === index
                       ? "bg-white text-[#6B7BFF] border-white shadow-[0_4px_10px_-3px_rgba(255,255,255,0.4)] scale-110"
-                      : selectedAnswers[index] !== null
+                      : isQuestionAnswered(selectedAnswers[index])
                         ? "bg-[#10B981]/80 text-white border-transparent"
                         : "bg-white/10 text-white/50 border-white/10 hover:bg-white/20 hover:text-white"
                     }
@@ -191,7 +219,7 @@ export function TestPage({ onBack, onComplete }: TestPageProps) {
                 <button
                   type="button"
                   onClick={handleComplete}
-                  disabled={selectedAnswers.some(a => a === null)}
+                  disabled={!isAnswered}
                   className="w-full h-[48px] text-[14px] font-black rounded-2xl bg-gradient-to-r from-[#FF7A45] to-[#FF5722] text-white shadow-[0_8px_24px_-6px_rgba(255,87,34,0.5)] hover:shadow-[0_12px_30px_-6px_rgba(255,87,34,0.6)] disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-300 hover:-translate-y-0.5 active:scale-95 flex items-center justify-center gap-1.5"
                 >
                   提交信息

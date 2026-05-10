@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Luna Harness 对外分享入口</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --panel: #121a33;
+      --panel-2: #182446;
+      --text: #e7ecff;
+      --muted: #a7b1d6;
+      --line: #2b3a70;
+      --ok: #37d67a;
+      --warn: #f7b955;
+      --link: #75a6ff;
+      --btn: #4c7bff;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: radial-gradient(1200px 500px at 50% -50%, #1e2c57 0%, var(--bg) 70%);
+      color: var(--text);
+    }
+    .wrap {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 28px 16px 40px;
+    }
+    .title {
+      font-size: 28px;
+      font-weight: 800;
+      margin: 0 0 8px;
+    }
+    .sub {
+      margin: 0 0 20px;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+    .panel {
+      background: linear-gradient(180deg, var(--panel-2), var(--panel));
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 14px;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.28);
+      margin-bottom: 14px;
+    }
+    .row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 10px;
+      align-items: center;
+    }
+    .k {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .v {
+      font-size: 16px;
+      word-break: break-all;
+    }
+    a {
+      color: var(--link);
+      text-decoration: none;
+    }
+    a:hover { text-decoration: underline; }
+    .btn {
+      border: 1px solid #5f89ff;
+      background: var(--btn);
+      color: #fff;
+      border-radius: 10px;
+      padding: 8px 12px;
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 13px;
+    }
+    .btn.secondary {
+      background: transparent;
+      color: var(--text);
+      border-color: var(--line);
+    }
+    .status {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--muted);
+      margin-top: 8px;
+    }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--warn);
+    }
+    .dot.ok { background: var(--ok); }
+    .list {
+      margin: 10px 0 0;
+      padding-left: 18px;
+      color: var(--muted);
+      line-height: 1.7;
+    }
+    .code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      font-size: 12px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 2px 6px;
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <h1 class="title">Luna Harness 对外分享入口</h1>
+    <p class="sub">
+      建议对外优先分享本页，再由本页进入具体页面。这样后续你替换目标地址时，不需要重发每一条链接。
+    </p>
+
+    <section class="panel">
+      <div class="row">
+        <div>
+          <div class="k">架构可视化页</div>
+          <div class="v">
+            <a id="archLink" href="/harness/arch" target="_blank" rel="noopener noreferrer">/harness/arch</a>
+          </div>
+          <div class="status"><span id="archDot" class="dot"></span><span id="archStatus">检查中...</span></div>
+        </div>
+        <div>
+          <button class="btn" data-copy="/harness/arch">复制短链</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="row">
+        <div>
+          <div class="k">Lesson2 四环节课堂 Demo</div>
+          <div class="v">
+            <a id="demoLink" href="/harness/demo" target="_blank" rel="noopener noreferrer">/harness/demo</a>
+          </div>
+          <div class="status"><span id="demoDot" class="dot"></span><span id="demoStatus">检查中...</span></div>
+        </div>
+        <div>
+          <button class="btn" data-copy="/harness/demo">复制短链</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="row">
+        <div>
+          <div class="k">统一入口短链</div>
+          <div class="v"><a href="/harness" target="_blank" rel="noopener noreferrer">/harness</a></div>
+        </div>
+        <div>
+          <button class="btn secondary" data-copy="/harness">复制入口链</button>
+        </div>
+      </div>
+      <ul class="list">
+        <li>主域名可达时，短链会重定向到对应 HTML 页面。</li>
+        <li>如果你后续绑定自定义域名，只要域名指向这个项目，短链仍然可用。</li>
+        <li>建议每次对外演示前跑一次健康检查：<span class="code">curl -I https://你的域名/harness</span></li>
+      </ul>
+    </section>
+  </main>
+
+  <script>
+    const origin = window.location.origin;
+    const links = [
+      { id: "arch", path: "/harness/arch" },
+      { id: "demo", path: "/harness/demo" }
+    ];
+
+    function setStatus(id, ok, text) {
+      const dot = document.getElementById(id + "Dot");
+      const status = document.getElementById(id + "Status");
+      if (!dot || !status) return;
+      dot.classList.toggle("ok", ok);
+      status.textContent = text;
+    }
+
+    async function checkOne(id, path) {
+      try {
+        const res = await fetch(path, { method: "HEAD", cache: "no-store" });
+        if (res.ok) {
+          setStatus(id, true, "可访问");
+        } else {
+          setStatus(id, false, "异常: HTTP " + res.status);
+        }
+      } catch (_err) {
+        setStatus(id, false, "网络异常");
+      }
+    }
+
+    links.forEach(({ id, path }) => {
+      const a = document.getElementById(id + "Link");
+      if (a) a.textContent = origin + path;
+      checkOne(id, path);
+    });
+
+    document.querySelectorAll("[data-copy]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const path = btn.getAttribute("data-copy");
+        const full = origin + path;
+        try {
+          await navigator.clipboard.writeText(full);
+          btn.textContent = "已复制";
+          setTimeout(() => { btn.textContent = path === "/harness" ? "复制入口链" : "复制短链"; }, 1200);
+        } catch (_err) {
+          alert("复制失败，请手动复制: " + full);
+        }
+      });
+    });
+  </script>
+</body>
+</html>

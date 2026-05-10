@@ -5,6 +5,7 @@ export type PageType =
   | "login"          // 登录注册页
   | "test-intro"     // 定级测试引导页
   | "test"           // 基础信息收集页
+  | "level-confirm"  // 定级确认页
   | "level"          // 级别页
   | "level-select"   // 级别选择页
   | "profile"        // 个人中心页
@@ -19,14 +20,19 @@ export type PageType =
   | "settings"       // 设置页
   | "account-manage" // 账户管理页
   | "course-intro"   // 课程介绍页
+  | "course-report"  // 课程报告页
+  | "post-class-report" // 课后报告页
+  | "annual-package" // 年包购买页
+  | "trial-claim-success" // 体验包领取成功页
 
 export const ALL_PAGES: PageType[] = [
   "splash", "home", "login", "test-intro", "test",
+  "level-confirm",
   "level", "level-select", "profile", "study-manage",
   "study-settings", "leave-request", "study-plan",
   "manage-records", "add-advisor", "pre-study",
   "edit-profile", "settings", "account-manage",
-  "course-intro",
+  "course-intro", "course-report", "post-class-report", "annual-package", "trial-claim-success",
 ]
 
 export interface Student {
@@ -50,7 +56,8 @@ export interface TestQuestion {
   id: number
   question: string
   options: string[]
-  correctAnswer: number
+  selectionType?: "single" | "multiple"
+  maxSelections?: number
 }
 
 // 演示数据
@@ -70,32 +77,62 @@ export const demoCourses: Course[] = [
 export const demoTestQuestions: TestQuestion[] = [
   {
     id: 1,
-    question: "小朋友今年几岁了？",
-    options: ["6岁", "7岁", "8岁", "9岁", "10岁", "11岁", "12岁及以上"],
-    correctAnswer: 0
+    question: "孩子目前处于几年级？",
+    options: [
+      "学龄前",
+      "一年级",
+      "二年级",
+      "三年级",
+      "四年级",
+      "五年级",
+      "六年级及以上",
+    ],
+    selectionType: "single",
   },
   {
     id: 2,
-    question: "小朋友现在读几年级？",
-    options: ["一年级", "二年级", "三年级", "四年级", "五年级", "六年级及以上"],
-    correctAnswer: 0
+    question: "孩子英语学习大约持续多久了？",
+    options: [
+      "零基础",
+      "1年以内",
+      "1-3年",
+      "3年以上",
+    ],
+    selectionType: "single",
   },
   {
     id: 3,
-    question: "小朋友学习英语多长时间了？",
-    options: ["还没开始学", "半年以内", "半年到1年", "1-2年", "2年以上"],
-    correctAnswer: 0
+    question: "听力理解：在不看画面/文字时，孩子能听懂什么？",
+    options: [
+      "只能听懂单个单词（如：Colors, Animals）",
+      "能听懂简单的指令或问候（如：Close your book, Sit down）",
+      "能听懂连续的短句或简单的生活场景对话",
+      "能听懂有情节的小故事或较复杂的百科描述",
+    ],
+    selectionType: "single",
   },
   {
     id: 4,
-    question: "小朋友目前的英语学习方式是？",
-    options: ["在校课堂学习", "线上英语课程", "线下培训机构", "家长自己教", "还没有系统学习"],
-    correctAnswer: 0
+    question: "口语表达：孩子目前的口语输出最接近哪种状态？",
+    options: [
+      "几乎不开口，或仅能跟读单词",
+      "能复述/背诵简单的课文，但无法自主造句",
+      "能用简单的句式回答提问（如：I like playing football.）",
+      "能够主动表达想法，进行日常对话或简单描述个人经历",
+    ],
+    selectionType: "single",
   },
   {
     id: 5,
-    question: "您希望通过课程重点提升哪方面能力？",
-    options: ["英语口语表达", "英语听力理解", "单词和词汇量", "阅读和写作", "综合能力均衡提升"],
-    correctAnswer: 0
-  }
+    question: "您目前在孩子英语学习上最大的烦恼是？",
+    options: [
+      "“哑巴英语”：不敢开口，或者不愿开口",
+      "环境匮乏：日常生活中缺乏真实对话场景",
+      "发音困扰：发音不准，担心形成中式口音",
+      "动力不足：对英语没兴趣，需要家长催促",
+      "词汇量少：表达时经常词不达意，词汇储备不足",
+    ],
+    selectionType: "multiple",
+    maxSelections: 3,
+  },
 ]

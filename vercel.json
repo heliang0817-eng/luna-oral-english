@@ -1,0 +1,34 @@
+{
+  "redirects": [
+    {
+      "source": "/harness",
+      "destination": "/index-harness.html",
+      "permanent": false
+    },
+    {
+      "source": "/harness/arch",
+      "destination": "/luna-harness-v4-visual.html",
+      "permanent": false
+    },
+    {
+      "source": "/harness/demo",
+      "destination": "/luna-harness-lesson2-demo.html",
+      "permanent": false
+    }
+  ],
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        }
+      ]
+    }
+  ]
+}

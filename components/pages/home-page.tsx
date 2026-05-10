@@ -9,6 +9,7 @@ interface HomePageProps {
   onViewLevel?: () => void
   onAddAdvisor?: () => void
   onPreStudy?: () => void
+  onUpgradeAnnual?: () => void
   onCourseClick?: (info: { title: string; subtitle: string; level: string; cover: string; canStart: boolean }) => void
   scrollToUnit?: number | null
   showWelcome?: boolean
@@ -17,6 +18,7 @@ interface HomePageProps {
   onGuideDone?: () => void
   onGuidePreStudy?: () => void
   onGuideAddAdvisor?: () => void
+  debugGuideMode?: boolean
   hasPurchased?: boolean
 }
 
@@ -38,10 +40,12 @@ interface CardGroup {
   cards: WeekCard[]
 }
 
-type HomeState = "no-course" | "week1" | "week2" | "week3" | "inactive-unlock"
+type HomeState = "no-course" | "trial" | "trial-showcase" | "week1" | "week2" | "week3" | "inactive-unlock"
 
 const HOME_STATE_OPTIONS: { key: HomeState; label: string }[] = [
   { key: "no-course", label: "未购买课程" },
+  { key: "trial", label: "未购基础" },
+  { key: "trial-showcase", label: "体验课模式" },
   { key: "week1", label: "购买当周" },
   { key: "week2", label: "购买第二周" },
   { key: "week3", label: "购买第三周" },
@@ -53,13 +57,35 @@ function getCardGroupsByState(state: HomeState): CardGroup[] {
     label: "L2 · 学前准备",
     cards: [
       { id: 0, type: "prep", title: "家长准备课", subtitle: "完成设备检测和学习环境设置" },
-      { id: 1, type: "advisor", title: "添加学习顾问", subtitle: "添加学习顾问领取体验课包" },
     ],
   }
 
   switch (state) {
     case "no-course":
       return [prepGroup]
+
+    case "trial":
+      return [prepGroup]
+
+    case "trial-showcase":
+      return [
+        prepGroup,
+        {
+          label: "体验专区 · Trial Lesson",
+          cards: [
+            { id: 14, type: "course", title: "My Dream Pet", subtitle: "体验课", level: "L2", status: "unlocked" },
+          ],
+        },
+        {
+          label: "Unit 1 · Hello World",
+          cards: [
+            { id: 10, type: "course", title: "A Fun Day", subtitle: "Lesson 1", level: "L2", status: "locked" },
+            { id: 11, type: "course", title: "Let's Go to the Beach!", subtitle: "Lesson 2", level: "L2", status: "locked" },
+            { id: 12, type: "course", title: "I Like Fishing!", subtitle: "Lesson 3", level: "L2", status: "locked" },
+            { id: 13, type: "course", title: "Colors Around Us", subtitle: "Lesson 4", level: "L2", status: "locked" },
+          ],
+        },
+      ]
 
     case "week1":
       return [
@@ -152,6 +178,7 @@ function getCardGroupsByState(state: HomeState): CardGroup[] {
 }
 
 const courseImages: Record<number, string> = {
+  14: "/course-cover-2.png",
   10: "/course-cover-2.png",
   11: "/course-cover-1.png",
   12: "/course-cover-1.png",
@@ -170,6 +197,14 @@ const courseImages: Record<number, string> = {
   43: "/course-cover-2.png",
 }
 
+const courseBriefs: Record<number, string> = {
+  14: "通过有趣互动认识课堂流程，建立开口表达信心。",
+  10: "学习日常活动词汇，用 I like... 说出你的喜好。",
+  11: "走进海边场景，练习描述天气、活动和感受。",
+  12: "围绕 fishing 主题，提升词汇发音和连贯表达。",
+  13: "在颜色任务中完成问答互动，训练完整句输出。",
+}
+
 const avatarOptions = [
   { id: "bear", label: "🐻", bg: "#FEF3C7" },
   { id: "cat", label: "🐱", bg: "#FCE7F3" },
@@ -186,6 +221,7 @@ export function HomePage({
   onViewLevel,
   onAddAdvisor,
   onPreStudy,
+  onUpgradeAnnual,
   onCourseClick,
   scrollToUnit,
   showWelcome = false,
@@ -194,9 +230,11 @@ export function HomePage({
   onGuideDone,
   onGuidePreStudy,
   onGuideAddAdvisor,
+  debugGuideMode = false,
   hasPurchased = true,
 }: HomePageProps) {
-  const [homeState, setHomeState] = useState<HomeState>(hasPurchased ? "week1" : "no-course")
+  const [homeState, setHomeState] = useState<HomeState>(hasPurchased ? "week1" : "trial-showcase")
+  const [showLockedCourseModal, setShowLockedCourseModal] = useState(false)
   const cardGroups = getCardGroupsByState(homeState)
 
   const allCourseCards = cardGroups.flatMap(g => g.cards.filter(c => c.type === "course"))
@@ -258,17 +296,25 @@ export function HomePage({
   const [selectedAvatar, setSelectedAvatar] = useState("bear")
   const scrollRef = useRef<HTMLDivElement>(null)
   const prepCardRef = useRef<HTMLDivElement>(null)
-  const advisorCardRef = useRef<HTMLDivElement>(null)
+  const trialCardRef = useRef<HTMLDivElement>(null)
   const containerRef = useRef<HTMLDivElement>(null)
   const [guideStep, setGuideStep] = useState<0 | 1 | 2>(showGuide && !showWelcome ? 1 : 0)
   const [spotlightRect, setSpotlightRect] = useState<{ x: number; y: number; w: number; h: number } | null>(null)
+
+  useEffect(() => {
+    if (!debugGuideMode) return
+    // 调试模式下直接拉起引导并切到含体验课的状态，便于反复验证两步引导
+    setWelcomeVisible(false)
+    setHomeState("trial-showcase")
+    setGuideStep(1)
+  }, [debugGuideMode])
 
   useEffect(() => {
     if (guideStep === 0) { setSpotlightRect(null); return }
     let cancelled = false
     const measure = () => {
       if (cancelled) return
-      const target = guideStep === 1 ? prepCardRef.current : advisorCardRef.current
+      const target = guideStep === 1 ? prepCardRef.current : trialCardRef.current
       const container = containerRef.current
       if (!target || !container) { setTimeout(measure, 100); return }
       const cRect = container.getBoundingClientRect()
@@ -299,7 +345,7 @@ export function HomePage({
   useEffect(() => {
     const el = scrollRef.current
     if (!el) return
-    if (homeState === "no-course" || homeState === "week1") {
+    if (homeState === "no-course" || homeState === "trial" || homeState === "trial-showcase" || homeState === "week1") {
       el.scrollLeft = 0
       return
     }
@@ -489,23 +535,33 @@ export function HomePage({
                     {group.cards.map((card, ci) => {
                       const isLearning = card.type === "course" && card.status === "learning"
                       const isLocked = card.type === "course" && card.status === "locked"
+                      const isTrialCourse = card.type === "course" && card.subtitle === "体验课"
+                      const isShowcaseTrial = isTrialCourse && homeState === "trial-showcase"
                       const prevCard = ci > 0 ? group.cards[ci - 1] : null
                       const prevCompleted = !prevCard || prevCard.type !== "course" || prevCard.status === "completed"
                       const canStudy = card.type === "course" && !isLocked && !isLearning && card.status === "unlocked" ? prevCompleted : true
-                      const shadow = isLearning
+                      const shadow = isShowcaseTrial
+                        ? "0 0 0 2.5px rgba(251,146,60,0.52), 0 16px 40px -10px rgba(249,115,22,0.35), 0 4px 14px -2px rgba(0,0,0,0.08)"
+                        : isTrialCourse
+                        ? "0 0 0 2.5px rgba(245,158,11,0.55), 0 12px 34px -6px rgba(245,158,11,0.3), 0 4px 14px -2px rgba(0,0,0,0.08)"
+                        : isLearning
                         ? "0 0 0 2.5px rgba(107,75,255,0.5), 0 8px 28px -4px rgba(107,75,255,0.25), 0 4px 12px -2px rgba(0,0,0,0.08)"
                         : "0 6px 22px -4px rgba(0,0,0,0.1)"
-                      const hoverShadow = isLearning
+                      const hoverShadow = isShowcaseTrial
+                        ? "0 0 0 2.5px rgba(251,146,60,0.62), 0 24px 50px -14px rgba(249,115,22,0.42), 0 8px 20px -4px rgba(0,0,0,0.1)"
+                        : isTrialCourse
+                        ? "0 0 0 2.5px rgba(245,158,11,0.65), 0 18px 44px -8px rgba(245,158,11,0.35), 0 8px 20px -4px rgba(0,0,0,0.1)"
+                        : isLearning
                         ? "0 0 0 2.5px rgba(107,75,255,0.6), 0 16px 40px -6px rgba(107,75,255,0.3), 0 8px 20px -4px rgba(0,0,0,0.1)"
                         : "0 14px 36px -6px rgba(0,0,0,0.18)"
-                      const cardW = isLearning ? "w-[320px]" : "w-[290px]"
-                      const cardCls = `${cardW} shrink-0 rounded-[48px] overflow-hidden group flex flex-col snap-start ${isLocked ? "opacity-60 grayscale-[30%] cursor-not-allowed" : "cursor-pointer"}`
+                      const cardW = isShowcaseTrial ? "w-[320px]" : isTrialCourse ? "w-[340px]" : isLearning ? "w-[320px]" : "w-[290px]"
+                      const cardCls = `${cardW} shrink-0 rounded-[48px] overflow-hidden group flex flex-col snap-start ${isLocked ? "opacity-60 grayscale-[30%] cursor-pointer" : "cursor-pointer"}`
                       const cardSty: React.CSSProperties = {
                         transition: "transform 400ms cubic-bezier(0.16,1,0.3,1), box-shadow 400ms cubic-bezier(0.16,1,0.3,1)",
                         boxShadow: shadow,
                         border: "2.5px solid rgba(255,255,255,0.7)",
-                        outline: isLearning ? "3.5px solid white" : "none",
-                        outlineOffset: isLearning ? "6px" : "0",
+                        outline: isLearning || isTrialCourse ? "3.5px solid white" : "none",
+                        outlineOffset: isLearning || isTrialCourse ? "6px" : "0",
                       }
                       const onE = (e: React.MouseEvent<HTMLDivElement>) => { if (!isLocked) { e.currentTarget.style.transform = "translateY(-3px)"; e.currentTarget.style.boxShadow = hoverShadow } }
                       const onL = (e: React.MouseEvent<HTMLDivElement>) => { e.currentTarget.style.transform = ""; e.currentTarget.style.boxShadow = shadow }
@@ -537,7 +593,7 @@ export function HomePage({
 
                       if (card.type === "advisor") {
                         return (
-                          <div ref={advisorCardRef} key={card.id} data-card-id={card.id} className={`${cardCls} bg-[#F0F7FF]`} style={{ ...cardSty, minHeight: 460, position: "relative", zIndex: guideStep === 2 ? 60 : undefined }} onMouseEnter={onE} onMouseLeave={onL}>
+                          <div key={card.id} data-card-id={card.id} className={`${cardCls} bg-[#F0F7FF]`} style={{ ...cardSty, minHeight: 460 }} onMouseEnter={onE} onMouseLeave={onL}>
                             <div className="px-5 pt-5 pb-2" style={{ fontFamily: "'Nunito', 'Quicksand', 'Comic Neue', system-ui, sans-serif" }}>
                               <p className="text-[#94A3B8] text-[9px] font-bold tracking-wider uppercase">STEP 2</p>
                               <h3 className="text-[#0F172A] font-black text-[22px] leading-snug mt-0.5">{card.title}</h3>
@@ -559,6 +615,59 @@ export function HomePage({
                         )
                       }
 
+                      if (isShowcaseTrial) {
+                        return (
+                          <div
+                            ref={trialCardRef}
+                            key={card.id}
+                            data-card-id={card.id}
+                            className={`${cardCls} bg-transparent`}
+                            style={{ ...cardSty, minHeight: 500, overflow: "visible" }}
+                            onMouseEnter={onE}
+                            onMouseLeave={onL}
+                          >
+                            <div className="h-full rounded-[44px] border-[2.5px] border-[#FDE68A] bg-gradient-to-b from-[#F59E0B] via-[#FB923C] to-[#FDE68A] p-3 relative overflow-hidden">
+                              <div className="absolute inset-0 opacity-20" style={{ backgroundImage: "radial-gradient(#fff 1.2px, transparent 1.2px)", backgroundSize: "10px 10px" }} />
+                              <div className="relative z-10 h-full rounded-[34px] bg-gradient-to-b from-[#FEC86A] to-[#FFF2CC] border border-white/40 overflow-hidden flex flex-col">
+                                <div className="px-4 pt-3">
+                                  <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FFF7D6] border border-[#FDE68A] text-[#9A3412] text-[11px] font-black">
+                                    ⚡ 体验课
+                                  </div>
+                                  <h3 className="mt-2 text-[34px] leading-none font-black text-white drop-shadow-[0_2px_0_rgba(146,64,14,0.55)]">
+                                    {card.title}
+                                  </h3>
+                                </div>
+                                <div className="mt-3 px-3">
+                                  <div className="rounded-[24px] overflow-hidden border-[2px] border-white/75 shadow-[0_8px_18px_-8px_rgba(0,0,0,0.35)]" style={{ aspectRatio: "1.08/1" }}>
+                                    <img src={courseImages[card.id] || "/course-cover-1.png"} alt={card.title} className="w-full h-full object-cover" />
+                                  </div>
+                                </div>
+                                <div className="mt-3 bg-[#FFFBEB] rounded-t-[22px] border-t border-[#FDE68A] px-4 py-3.5">
+                                  <p className="text-[12px] font-semibold text-[#9CA3AF]">体验一节课，感受 Luna 互动课堂</p>
+                                  <div className="mt-2.5 grid grid-cols-2 gap-2">
+                                    <div className="rounded-[10px] bg-white/80 border border-[#FDE68A] py-1.5 text-center">
+                                      <p className="text-[10px] text-[#9CA3AF] font-bold">预计时长</p>
+                                      <p className="text-[13px] text-[#9A3412] font-black">15 分钟</p>
+                                    </div>
+                                    <div className="rounded-[10px] bg-white/80 border border-[#FDE68A] py-1.5 text-center">
+                                      <p className="text-[10px] text-[#9CA3AF] font-bold">互动任务</p>
+                                      <p className="text-[13px] text-[#9A3412] font-black">10+ 次</p>
+                                    </div>
+                                  </div>
+                                  <button
+                                    type="button"
+                                    onClick={(e) => { e.stopPropagation(); handleCourseClick(card) }}
+                                    className="mt-2.5 w-full h-[42px] rounded-full bg-gradient-to-r from-[#FB923C] to-[#EF4444] text-white text-[17px] font-black shadow-[0_10px_18px_-10px_rgba(239,68,68,0.75)] active:scale-[0.98] transition-all"
+                                  >
+                                    立即体验 →
+                                  </button>
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                        )
+                      }
+
                       const isCompleted = card.status === "completed"
                       const statusBg = isCompleted
                         ? "bg-[#34D399] text-white"
@@ -574,11 +683,33 @@ export function HomePage({
                       const btnText = isCompleted ? "查看报告 →" : isLearning ? "去学习 →" : isLocked ? "敬请期待" : "去学习"
 
                       return (
-                        <div key={card.id} data-card-id={card.id} className={`${cardCls} bg-white`} style={{ ...cardSty, minHeight: isLearning ? 500 : 460 }} onMouseEnter={onE} onMouseLeave={onL}>
+                        <div
+                          key={card.id}
+                          data-card-id={card.id}
+                          className={`${cardCls} bg-white`}
+                          style={{ ...cardSty, minHeight: isTrialCourse ? 520 : isLearning ? 500 : 460 }}
+                          onMouseEnter={onE}
+                          onMouseLeave={onL}
+                          onClick={() => {
+                            if (isLocked) setShowLockedCourseModal(true)
+                          }}
+                        >
                           {/* 顶部：Lesson + 标题 */}
                           <div className="px-5 pt-5 pb-2" style={{ fontFamily: "'Nunito', 'Quicksand', 'Comic Neue', system-ui, sans-serif" }}>
-                            <p className="text-[#94A3B8] text-[9px] font-bold tracking-wider uppercase">{card.subtitle}</p>
+                            <div className="flex items-center justify-between gap-2">
+                              <p className="text-[#94A3B8] text-[9px] font-bold tracking-wider uppercase">{card.subtitle}</p>
+                              {isTrialCourse && (
+                                <span className="px-2.5 py-1 rounded-full text-[10px] font-black tracking-wide bg-[#FEF3C7] text-[#B45309] border border-[#FCD34D]">
+                                  体验课
+                                </span>
+                              )}
+                            </div>
                             <h3 className="text-[#0F172A] font-black text-[22px] leading-snug mt-0.5">{card.title}</h3>
+                            {homeState === "trial" && courseBriefs[card.id] && (
+                              <p className="text-[11px] font-semibold text-[#64748B] leading-relaxed mt-1.5 line-clamp-2">
+                                {courseBriefs[card.id]}
+                              </p>
+                            )}
                           </div>
                           {/* 中部：封面居中 */}
                           <div className="flex-1 flex items-center justify-center px-4 py-2">
@@ -595,7 +726,7 @@ export function HomePage({
                                 </svg>
                               </div>
                             ) : isCompleted ? (
-                              <div className="flex items-center gap-2 cursor-pointer" onClick={() => handleCourseClick(card)}>
+                              <div className="flex items-center gap-2 cursor-pointer" onClick={(e) => { e.stopPropagation(); handleCourseClick(card) }}>
                                 <div className="w-[32px] h-[32px] rounded-full bg-[#34D399] flex items-center justify-center">
                                   <svg viewBox="0 0 24 24" className="w-[18px] h-[18px] text-white" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
                                     <path d="M5 13l4 4L19 7" />
@@ -604,13 +735,13 @@ export function HomePage({
                                 <span className="text-[#34D399] font-extrabold text-[14px]">已学习</span>
                               </div>
                             ) : isLearning ? (
-                              <button type="button" onClick={() => handleCourseClick(card)} className="w-[52px] h-[52px] rounded-full bg-[#6B4BFF] flex items-center justify-center active:scale-[0.93] shadow-[0_4px_16px_-3px_rgba(107,75,255,0.5)]" style={{ transition: "all 200ms cubic-bezier(0.16,1,0.3,1)" }}>
+                              <button type="button" onClick={(e) => { e.stopPropagation(); handleCourseClick(card) }} className="w-[52px] h-[52px] rounded-full bg-[#6B4BFF] flex items-center justify-center active:scale-[0.93] shadow-[0_4px_16px_-3px_rgba(107,75,255,0.5)]" style={{ transition: "all 200ms cubic-bezier(0.16,1,0.3,1)" }}>
                                 <svg viewBox="0 0 24 24" className="w-[26px] h-[26px] text-white ml-[2px]" fill="currentColor">
                                   <path d="M8 5v14l11-7z" />
                                 </svg>
                               </button>
                             ) : (
-                              <button type="button" onClick={() => handleCourseClick(card)} className="w-[52px] h-[52px] rounded-full bg-transparent border-[2.5px] border-[#6B4BFF] flex items-center justify-center active:scale-[0.93]" style={{ transition: "all 200ms cubic-bezier(0.16,1,0.3,1)" }}>
+                              <button type="button" onClick={(e) => { e.stopPropagation(); handleCourseClick(card) }} className="w-[52px] h-[52px] rounded-full bg-transparent border-[2.5px] border-[#6B4BFF] flex items-center justify-center active:scale-[0.93]" style={{ transition: "all 200ms cubic-bezier(0.16,1,0.3,1)" }}>
                                 <svg viewBox="0 0 24 24" className="w-[26px] h-[26px] text-[#6B4BFF] ml-[2px]" fill="currentColor">
                                   <path d="M8 5v14l11-7z" />
                                 </svg>
@@ -671,6 +802,46 @@ export function HomePage({
           </div>
           <span className="text-white/60 font-bold tracking-wide text-[10px]">Luna口语</span>
         </div>
+
+        {showLockedCourseModal && (
+          <div className="absolute inset-0 z-[58] flex items-center justify-center px-6">
+            <button
+              type="button"
+              aria-label="关闭弹窗"
+              className="absolute inset-0 bg-black/36 backdrop-blur-[1px]"
+              onClick={() => setShowLockedCourseModal(false)}
+            />
+            <div className="relative w-full max-w-[380px] rounded-[24px] bg-white border border-white/70 shadow-[0_24px_56px_-18px_rgba(0,0,0,0.35)] px-6 py-6">
+              <div className="mx-auto w-[52px] h-[52px] rounded-full bg-[#EEE9FF] flex items-center justify-center">
+                <svg className="w-6 h-6 text-[#7C3AED]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M12 11c1.657 0 3-1.567 3-3.5S13.657 4 12 4 9 5.567 9 7.5m3 3c-2.761 0-5 1.79-5 4v1.5h10V14.5c0-2.21-2.239-4-5-4z" />
+                </svg>
+              </div>
+              <h3 className="mt-3 text-center text-[19px] font-black text-[#1F2937]">解锁所有年包课程</h3>
+              <p className="mt-2 text-center text-[13px] leading-[1.55] font-medium text-[#6B7280]">
+                当前课程暂未解锁。升级年包后可立即解锁所有课程，
+                <br />
+                同时解锁全部课程报告与更详细学习分析。
+              </p>
+              <div className="mt-5 flex gap-3">
+                <button
+                  type="button"
+                  onClick={() => setShowLockedCourseModal(false)}
+                  className="flex-1 h-[42px] rounded-full border border-[#D1D5DB] text-[#6B7280] text-[13px] font-bold hover:bg-[#F9FAFB]"
+                >
+                  稍后再说
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { setShowLockedCourseModal(false); onUpgradeAnnual?.() }}
+                  className="flex-1 h-[42px] rounded-full bg-gradient-to-r from-[#7C3AED] to-[#6D28D9] text-white text-[13px] font-bold shadow-[0_10px_18px_-8px_rgba(124,58,237,0.55)]"
+                >
+                  购买年卡
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
       {/* ===== 新手引导遮罩 ===== */}
       {guideStep > 0 && spotlightRect && (
@@ -752,12 +923,12 @@ export function HomePage({
                 </div>
                 <div className="flex-1 min-w-0">
                   <h4 className="text-[15px] font-extrabold text-[#1A1A2E] mb-1 leading-snug">
-                    {guideStep === 1 ? "完成学前准备" : "添加学习顾问"}
+                    {guideStep === 1 ? "先完成家长引导课" : "体验课马上开始"}
                   </h4>
                   <p className="text-[12px] text-[#64748B] font-medium leading-relaxed">
                     {guideStep === 1
-                      ? "学习前请先完成设备检测和环境设置，确保上课体验顺畅~"
-                      : "添加专属学习顾问，遇到问题随时咨询，陪伴孩子整个学习过程"}
+                      ? "请先完成家长引导课：添加学习顾问、建立学习档案、填写学生英文名，再开始体验课会更顺畅。"
+                      : "已为你准备好体验课卡片，点击立即学习即可开始第一节体验课。"}
                   </p>
                 </div>
               </div>
@@ -767,24 +938,40 @@ export function HomePage({
                 <button
                   type="button"
                   onClick={() => {
-                    if (guideStep === 1) { setGuideStep(2) }
-                    else { setGuideStep(0); onGuideDone?.() }
+                    if (guideStep === 1) {
+                      setHomeState("trial-showcase")
+                      setGuideStep(2)
+                      return
+                    }
+                    setGuideStep(0)
+                    onGuideDone?.()
                   }}
                   className="flex-1 h-[38px] rounded-[12px] bg-[#F1F5F9] text-[#64748B] text-[13px] font-bold hover:bg-[#E2E8F0] active:scale-[0.97] transition-all"
                 >
-                  跳过
+                  {guideStep === 1 ? "下一个" : "退出"}
                 </button>
                 <button
                   type="button"
                   onClick={() => {
+                    if (guideStep === 1) {
+                      setHomeState("trial-showcase")
+                      setGuideStep(2)
+                      return
+                    }
+                    const trialCourse = cardGroups
+                      .flatMap((group) => group.cards)
+                      .find((item) => item.type === "course" && item.subtitle === "体验课")
                     setGuideStep(0)
                     onGuideDone?.()
-                    if (guideStep === 1) onGuidePreStudy?.()
-                    else onGuideAddAdvisor?.()
+                    if (trialCourse) {
+                      handleCourseClick(trialCourse)
+                      return
+                    }
+                    onGuidePreStudy?.()
                   }}
                   className="flex-1 h-[38px] rounded-[12px] bg-gradient-to-r from-[#7C3AED] to-[#6D28D9] text-white text-[13px] font-bold shadow-[0_4px_16px_-4px_rgba(124,58,237,0.4)] hover:-translate-y-0.5 active:scale-[0.97] transition-all"
                 >
-                  立即操作 →
+                  立即学习
                 </button>
               </div>
             </div>

@@ -67,3 +67,14 @@
 - `components/pages/home-page.tsx`：主页面结构与交互风格
 - `components/ui/*`：通用组件能力边界（后续扩展 UI 时最常用）
 
+## Luna Harness 对外分享入口
+
+当前已提供统一入口和短链接（由 `vercel.json` 重定向）：
+
+- 入口：`/harness`
+- 架构页：`/harness/arch`
+- Demo 页：`/harness/demo`
+
+静态入口页面文件：`public/index-harness.html`  
+对外分享与容灾说明：`docs/对外分享与容灾方案.md`
+
