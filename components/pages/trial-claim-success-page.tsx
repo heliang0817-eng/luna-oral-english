@@ -160,14 +160,12 @@ export function TrialClaimSuccessPage({ onBack, onClose, onAddAdvisor }: TrialCl
               <p className="mt-2 text-[12px] font-semibold text-[#6B7280]">扫码添加 XX老师，领取专属学习支持</p>
             </div>
 
-            <p className="mt-6 text-[26px] font-semibold text-[#6B7280]">进入微信添加课程顾问，完成最后一步开始体验</p>
-
             <button
               type="button"
               onClick={() => setFlowStage(2)}
               className="mt-6 w-full h-[74px] rounded-full bg-[#FDE047] text-[#111827] text-[36px] font-black shadow-[0_12px_24px_-12px_rgba(250,204,21,0.65)] hover:brightness-105 active:scale-[0.99] transition-all"
             >
-              进入微信添加学习顾问
+              长按图片下载顾问老师二维码
             </button>
           </section>
         )}

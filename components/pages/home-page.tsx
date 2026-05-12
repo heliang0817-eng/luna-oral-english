@@ -40,12 +40,13 @@ interface CardGroup {
   cards: WeekCard[]
 }
 
-type HomeState = "no-course" | "trial" | "trial-showcase" | "week1" | "week2" | "week3" | "inactive-unlock"
+type HomeState = "no-course" | "trial" | "trial-showcase" | "unleveled" | "week1" | "week2" | "week3" | "inactive-unlock"
 
 const HOME_STATE_OPTIONS: { key: HomeState; label: string }[] = [
   { key: "no-course", label: "未购买课程" },
   { key: "trial", label: "未购基础" },
   { key: "trial-showcase", label: "体验课模式" },
+  { key: "unleveled", label: "未定级" },
   { key: "week1", label: "购买当周" },
   { key: "week2", label: "购买第二周" },
   { key: "week3", label: "购买第三周" },
@@ -53,8 +54,9 @@ const HOME_STATE_OPTIONS: { key: HomeState; label: string }[] = [
 ]
 
 function getCardGroupsByState(state: HomeState): CardGroup[] {
+  const prepLabel = state === "unleveled" ? "学前准备" : "L2 · 学前准备"
   const prepGroup: CardGroup = {
-    label: "L2 · 学前准备",
+    label: prepLabel,
     cards: [
       { id: 0, type: "prep", title: "家长准备课", subtitle: "完成设备检测和学习环境设置" },
     ],
@@ -83,6 +85,26 @@ function getCardGroupsByState(state: HomeState): CardGroup[] {
             { id: 11, type: "course", title: "Let's Go to the Beach!", subtitle: "Lesson 2", level: "L2", status: "locked" },
             { id: 12, type: "course", title: "I Like Fishing!", subtitle: "Lesson 3", level: "L2", status: "locked" },
             { id: 13, type: "course", title: "Colors Around Us", subtitle: "Lesson 4", level: "L2", status: "locked" },
+          ],
+        },
+      ]
+
+    case "unleveled":
+      return [
+        prepGroup,
+        {
+          label: "体验专区",
+          cards: [
+            { id: 14, type: "course", title: "通用体验课", subtitle: "体验课", status: "unlocked" },
+          ],
+        },
+        {
+          label: "正式课程",
+          cards: [
+            { id: 10, type: "course", title: "A Fun Day", subtitle: "Lesson 1", status: "locked" },
+            { id: 11, type: "course", title: "Let's Go to the Beach!", subtitle: "Lesson 2", status: "locked" },
+            { id: 12, type: "course", title: "I Like Fishing!", subtitle: "Lesson 3", status: "locked" },
+            { id: 13, type: "course", title: "Colors Around Us", subtitle: "Lesson 4", status: "locked" },
           ],
         },
       ]
@@ -345,7 +367,7 @@ export function HomePage({
   useEffect(() => {
     const el = scrollRef.current
     if (!el) return
-    if (homeState === "no-course" || homeState === "trial" || homeState === "trial-showcase" || homeState === "week1") {
+    if (homeState === "no-course" || homeState === "trial" || homeState === "trial-showcase" || homeState === "unleveled" || homeState === "week1") {
       el.scrollLeft = 0
       return
     }
@@ -461,26 +483,28 @@ export function HomePage({
             </div>
           </div>
 
-          {/* 中间：级别标识 */}
-          <div className="absolute left-1/2 -translate-x-1/2 flex items-center imp-fade-up imp-stagger-1">
-            <button type="button" onClick={() => onViewLevel?.()} className="flex items-center gap-2.5 bg-white/20 backdrop-blur-sm rounded-full pl-2 pr-5 py-1.5 border border-white/25 hover:bg-white/30 active:scale-[0.96] transition-all duration-200 outline-none group">
-              <div className="w-[40px] h-[40px] rounded-full bg-gradient-to-br from-[#FFE066] via-[#FFB347] to-[#FF7A45] flex items-center justify-center shadow-[0_3px_12px_-2px_rgba(255,140,66,0.5)] group-hover:scale-110 transition-transform">
-                <svg viewBox="0 0 40 40" className="w-[28px] h-[28px]">
-                  <circle cx="20" cy="20" r="14" fill="white" opacity="0.3" />
-                  <text x="20" y="21" textAnchor="middle" dominantBaseline="central" fill="white" fontSize="14" fontWeight="900" fontFamily="Nunito, system-ui, sans-serif">2</text>
-                  <circle cx="30" cy="10" r="4" fill="#FF6B9D" />
-                  <path d="M28.5 10 L30 7.5 L31.5 10" fill="#FFE066" />
-                  <circle cx="10" cy="12" r="3" fill="#A78BFA" opacity="0.8" />
-                  <circle cx="32" cy="28" r="2.5" fill="#34D399" opacity="0.7" />
-                </svg>
-              </div>
-              <div className="flex flex-col">
-                <span className="text-white/50 text-[9px] font-bold tracking-widest uppercase leading-none">Level</span>
-                <span className="text-white font-black text-[17px] leading-tight drop-shadow-sm" style={{ fontFamily: "'Nunito', system-ui, sans-serif" }}>L2</span>
-              </div>
-              <svg viewBox="0 0 16 16" className="w-[12px] h-[12px] text-white/40 ml-0.5"><path d="M6 3l5 5-5 5" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" fill="none" /></svg>
-            </button>
-          </div>
+          {/* 中间：级别标识（未定级模式隐藏） */}
+          {homeState !== "unleveled" && (
+            <div className="absolute left-1/2 -translate-x-1/2 flex items-center imp-fade-up imp-stagger-1">
+              <button type="button" onClick={() => onViewLevel?.()} className="flex items-center gap-2.5 bg-white/20 backdrop-blur-sm rounded-full pl-2 pr-5 py-1.5 border border-white/25 hover:bg-white/30 active:scale-[0.96] transition-all duration-200 outline-none group">
+                <div className="w-[40px] h-[40px] rounded-full bg-gradient-to-br from-[#FFE066] via-[#FFB347] to-[#FF7A45] flex items-center justify-center shadow-[0_3px_12px_-2px_rgba(255,140,66,0.5)] group-hover:scale-110 transition-transform">
+                  <svg viewBox="0 0 40 40" className="w-[28px] h-[28px]">
+                    <circle cx="20" cy="20" r="14" fill="white" opacity="0.3" />
+                    <text x="20" y="21" textAnchor="middle" dominantBaseline="central" fill="white" fontSize="14" fontWeight="900" fontFamily="Nunito, system-ui, sans-serif">2</text>
+                    <circle cx="30" cy="10" r="4" fill="#FF6B9D" />
+                    <path d="M28.5 10 L30 7.5 L31.5 10" fill="#FFE066" />
+                    <circle cx="10" cy="12" r="3" fill="#A78BFA" opacity="0.8" />
+                    <circle cx="32" cy="28" r="2.5" fill="#34D399" opacity="0.7" />
+                  </svg>
+                </div>
+                <div className="flex flex-col">
+                  <span className="text-white/50 text-[9px] font-bold tracking-widest uppercase leading-none">Level</span>
+                  <span className="text-white font-black text-[17px] leading-tight drop-shadow-sm" style={{ fontFamily: "'Nunito', system-ui, sans-serif" }}>L2</span>
+                </div>
+                <svg viewBox="0 0 16 16" className="w-[12px] h-[12px] text-white/40 ml-0.5"><path d="M6 3l5 5-5 5" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" fill="none" /></svg>
+              </button>
+            </div>
+          )}
 
           <div className="flex items-center gap-3.5 imp-fade-up imp-stagger-2">
             {/* 常见问题 — mint green */}
@@ -536,7 +560,7 @@ export function HomePage({
                       const isLearning = card.type === "course" && card.status === "learning"
                       const isLocked = card.type === "course" && card.status === "locked"
                       const isTrialCourse = card.type === "course" && card.subtitle === "体验课"
-                      const isShowcaseTrial = isTrialCourse && homeState === "trial-showcase"
+                      const isShowcaseTrial = isTrialCourse && (homeState === "trial-showcase" || homeState === "unleveled")
                       const prevCard = ci > 0 ? group.cards[ci - 1] : null
                       const prevCompleted = !prevCard || prevCard.type !== "course" || prevCard.status === "completed"
                       const canStudy = card.type === "course" && !isLocked && !isLearning && card.status === "unlocked" ? prevCompleted : true
